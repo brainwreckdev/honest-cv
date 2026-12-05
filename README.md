@@ -33,6 +33,12 @@ The rules are in [AGENTS.md](AGENTS.md). They are instructions and checks, not a
 
 ## Start from the CV you have (a PDF or a Word file)
 
+[![Open in the Claude desktop app](https://img.shields.io/badge/Open_in_Claude-Desktop_app-1a4480?style=for-the-badge)](https://brainwreck.dev/honest-cv/#desktop)
+[![Open Claude Code in a terminal](https://img.shields.io/badge/Open_in_Claude-Terminal-1a4480?style=for-the-badge)](https://brainwreck.dev/honest-cv/#terminal)
+
+The buttons lead to a page that opens Claude with the request below already typed in, for you
+to read and send. Or do the same by hand:
+
 You need a coding assistant ([Claude Code](https://claude.com/claude-code), Codex or
 Antigravity), Git, [Typst](https://typst.app) 0.15.1 or newer, Python 3 and Poppler. The
 assistant checks for the tools first and says how to install whatever is missing.
