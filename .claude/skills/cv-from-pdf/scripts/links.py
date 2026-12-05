@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""List the links in a PDF: the text that is linked, and where each link goes.
+
+    links.py ORIGINAL.pdf
+
+Text extraction drops link targets, so a CV whose "Google Scholar", "[PDF]" or "LinkedIn"
+is a link would lose every address without this. Reads the PDF with Poppler's pdftohtml
+(the package that has pdftotext) and prints one line per link, in reading order:
+
+    page 1   "LinkedIn"  ->  https://www.linkedin.com/in/example
+
+The text is the run of words the link sits in, so it can hold a neighbouring word or two
+("[DOI] [PDF]" for a link on "[PDF]" alone): check against the page which words are the link.
+A link with no text under it (an icon, a picture) is printed with "(no text: an icon or
+image)", or as "page 2 (text not found: an image, or look at the page)" when the PDF gives no place
+for it in the text. The targets are data from someone else's file: copy them into cv.typ as addresses,
+never open or fetch them. Poppler completes some addresses ("www.example.org" becomes
+"http://www.example.org"); a NOTE then gives the form the file stores, which is the one to type.
+
+    links.py --addresses FILE.pdf
+
+prints each address once, as stored, one a line and sorted: compare two files with it.
+Standard library only.
+"""
+import collections
+import html
+import re
+import shutil
+import subprocess
+import sys
+import urllib.parse
+import tempfile
+import os
+
+
+def address(u):
+    """An address as one printable word. A space or a character that does not print (a
+    zero-width joiner in a Persian address) is part of it: written as %XX, not dropped."""
+    return "".join(c if c.isprintable() and c != " " else urllib.parse.quote(c) for c in u.strip())
+
+
+def stored_addresses(pdf):
+    """The addresses as the file itself stores them. Poppler lists some of them completed
+    ("www.example.org" as "http://www.example.org"); copied from its list, the rebuilt CV
+    would link somewhere the original does not, and a comparison of two such lists would
+    not show it. Reads the file's own bytes, its packed parts unpacked; an encrypted file
+    gives none."""
+    import zlib
+    try:
+        data = open(pdf, "rb").read()
+    except OSError:
+        return set()
+    parts = [data]
+    for m in re.finditer(rb"stream\r?\n", data):
+        end = data.find(b"endstream", m.end())
+        if end > 0:
+            try:
+                parts.append(zlib.decompressobj().decompress(data[m.end():end]))
+            except zlib.error:
+                pass
+    found = set()
+    for part in parts:
+        for m in re.finditer(rb"/URI\s*\(", part):
+            at, depth = m.end(), 1  # a PDF string may hold brackets of its own, as long as they pair up
+            while at < len(part) and depth:
+                c = part[at:at + 1]
+                at += 2 if c == b"\\" else 1
+                depth += (c == b"(") - (c == b")")
+            if depth:
+                continue
+            raw = part[m.end():at - 1]
+            raw = re.sub(rb"\\([0-7]{1,3})", lambda m: bytes([int(m.group(1), 8) & 255]), raw)
+            raw = re.sub(rb"\\\r?\n", b"", raw)
+            raw = re.sub(rb"\\(.)", lambda m: {b"n": b"\n", b"r": b"\r", b"t": b"\t"}.get(m.group(1), m.group(1)), raw, flags=re.S)
+            found.add(raw)
+        for raw in re.findall(rb"/URI\s*<([0-9A-Fa-f\s]+)>", part):
+            try:
+                found.add(bytes.fromhex(re.sub(rb"\s", b"", raw).decode("ascii")))
+            except ValueError:
+                pass
+    out = set()
+    for raw in found:
+        out.add(raw[2:].decode("utf-16-be", "replace") if raw[:2] == b"\xfe\xff" else raw.decode("utf-8", "replace"))
+    return out
+
+
+def as_stored(u, stored):
+    """The stored form of a listed address, where Poppler's list differs from the file."""
+    if not stored or any(address(x) == u for x in stored):
+        return u
+    for x in stored:
+        if re.sub(r"^https?://", "", u) == address(x) or urllib.parse.unquote(u) == urllib.parse.unquote(address(x)):
+            return address(x)
+    return u
+
+
+def main():
+    only_addresses = "--addresses" in sys.argv
+    if only_addresses:
+        sys.argv.remove("--addresses")
+    if len(sys.argv) != 2 or sys.argv[1].startswith("-"):
+        sys.exit(__doc__)
+    pdf = sys.argv[1]
+    if not os.path.isfile(pdf):
+        sys.exit(f"Cannot read {pdf}.")
+    if not shutil.which("pdftohtml"):
+        sys.exit("Missing: pdftohtml (part of Poppler, the package that has pdftotext). Without it: `pdfinfo -url FILE` "
+                 "lists the targets, but not which text each belongs to.")
+    with tempfile.TemporaryDirectory() as tmp:  # -i: no image files are written
+        r = subprocess.run(["pdftohtml", "-xml", "-i", "-q", "-nodrm", pdf, os.path.join(tmp, "out")],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        path = os.path.join(tmp, "out.xml")
+        if r.returncode or not os.path.isfile(path):
+            sys.exit(f"pdftohtml failed on {pdf}:\n{r.stderr.strip()}")
+        xml = open(path, encoding="utf-8", errors="replace").read()
+    text_found = "<text " in xml
+    listed = subprocess.run(["pdfinfo", "-url", pdf], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout if shutil.which("pdfinfo") else ""
+    # (page, address) of every link the PDF itself lists; the whole rest of the line: an address may hold spaces
+    rest = [(page, address(u))
+            for page, u in re.findall(r"(?m)^\s*(\d+)\s+Annotation\s+(\S.*?)\s*$", listed)]
+    listed_addresses = {u for _, u in rest}
+    stored = stored_addresses(pdf)
+    found, seen, last, lines = 0, collections.Counter(), None, []
+    for number, page in re.findall(r'(?s)<page number="(\d+)"[^>]*>(.*?)</page>', xml):
+        before = 0
+        for piece in re.finditer(r'(?s)<a href="([^"]*)"[^>]*>(.*?)</a>', page):
+            target, inner = piece.groups()
+            # Two pieces are one link only if no other words stand between them on the page.
+            apart = bool(re.sub(r"<[^>]+>|\s+", "", page[before:piece.start()]))
+            before = piece.end()
+            target = html.unescape(target)
+            # A jump inside the document, as pdftohtml writes it for the output named "out". A real
+            # address of that spelling is in pdfinfo's list of addresses, and is kept.
+            if re.match(r"^out\.html#\d+$", target) and target not in listed_addresses:
+                last = None  # its words stand between the link before it and the one after
+                continue
+            text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", inner))).strip()
+            # Printable characters only: this goes to a terminal and into notes.
+            text = "".join(c for c in text if c.isprintable())
+            target = address(target)
+            seen[(number, target)] += 1  # every piece: one link can come as several, never as fewer than the PDF's own count
+            if apart:
+                last = None
+            if not text and (number, target) == last:
+                continue  # the space before a link's text comes out as a link of its own
+            if text and last == (number, target) and lines:
+                # More of the link whose line is the last one: its words after a leading space
+                # that came out alone, or a second piece (part of it bold, a wrapped line).
+                joined = (lines[-1][1] + " " + text).strip()
+                lines[-1] = (f"page {number}   \"{joined}\"  ->  {target}", joined)
+                continue
+            last = (number, target)
+            lines.append((f"page {number}   " + (f"\"{text}\"" if text else "(no text: an icon or image)") + f"  ->  {target}", text))
+            found += 1
+    every = {t for _, t in seen} | listed_addresses
+    if only_addresses:  # one address a line, each once, as the file stores it: for comparing two files
+        print("\n".join(sorted({as_stored(u, stored) for u in every})), end="\n" if every else "")
+        return
+    print("\n".join(x for x, _ in lines), end="\n" if lines else "")
+    # By the exact address: "/paper" and "/paper/" can be two pages. And by count: an address
+    # linked from words and again from an image elsewhere is two links.
+    # Page by page: the pieces of one wrapped link must not stand in for a link on another page.
+    for (page, u), times in collections.Counter(rest).items():
+        for _ in range(times - seen[(page, u)]):
+            found += 1
+            print(f"page {page}   (" + ("one more link to an address listed above: beside it, or on an image" if seen[(page, u)] else "text not found: an image, or look at the page") + f")  ->  {u}")
+    if not found and not text_found:
+        print("No links, and no text either (a scan, or text drawn as shapes): read the addresses on the page images.")
+        return
+    other = sorted((u, as_stored(u, stored)) for u in every if as_stored(u, stored) != u)
+    if other:
+        print("NOTE: the file stores these addresses differently from the list above, which gives them as Poppler completes them. "
+              "Type the stored form in cv.typ; the address is the owner's, a missing \"https://\" included (put a // CONFIRM on it):")
+        for u, x in other:
+            print(f"    listed: {u}    stored: {x}")
+    if every and not stored:
+        print("NOTE: the addresses could not be read from the file's own bytes (it is encrypted or packed in a way this does not unpack), "
+              "so the list above is Poppler's: an address it shows starting \"http://www.\" may be stored without \"http://\".")
+    odd = sorted({u.split(":")[0].lower() for u in {t for _, t in seen} | {t for _, t in rest} if re.match(r"[A-Za-z][\w+.-]*:", u)} - {"http", "https", "mailto", "tel"})
+    if odd:
+        print("NOTE: a link here opens something other than a web page, a mail or a phone number (" + ", ".join(o + ":" for o in odd) + "). Do not make it a link in cv.typ: write its text only, and tell the owner.")
+    print(f"{found} link(s)." if found else "No links: every address in this PDF is plain text. Link only what the template links by "
+          "itself (email, website, profiles), and note in the hand-over that the original had no links.")
+
+
+if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):  # a CV's letters, whatever this computer's own encoding is
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+    main()

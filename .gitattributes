@@ -1,0 +1,19 @@
+# Line endings: the scripts must reach every computer with Unix line endings, or a shell
+# refuses to start them ("bad interpreter") where Git for Windows converts text files.
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.typ text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+Makefile text eol=lf
+# build.cmd is stored with the Windows line endings cmd.exe needs, and left exactly so.
+*.cmd -text
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ttf binary
+*.otf binary

@@ -1,0 +1,126 @@
+name: Build CV
+
+# Every pull request and every push to main must produce the PDF. "pdf-builds" is the single
+# required check in branch protection. Nothing here needs editing for a new CV.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Actions are pinned to a commit, with the release it belongs to in a comment. A tag such as
+# "v5" can be moved to different code by whoever controls that repository; a commit cannot.
+# To update one, replace the commit and the comment together.
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pdf-builds:
+    name: pdf-builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # the build reads files of the pull request; the job's token is not left where they could reach it
+      - uses: typst-community/setup-typst@00ad6338f0b34724ea002136bfb701a6c18585b0 # v5.3.2
+        with:
+          typst-version: 0.15.1
+      - name: Build
+        run: bash ./build.sh # through bash: a repository first committed on Windows has no executable bit on its scripts
+      - name: Check that a PDF was produced and names its source commit
+        run: |
+          head -c 5 build/cv.pdf | grep -q '%PDF-'
+          if ! grep -a -q "Source commit $(git rev-parse --short=12 HEAD)<" build/cv.pdf; then
+            echo "::error::The PDF does not name this commit. A stamp ending in -dirty means the checkout differs from the commit: usually a file stored with Windows line ends (cv.typ, style.typ). Save it with Unix line ends and commit again. Files that differ:"
+            git status --short
+            exit 1
+          fi
+      # The current PDF of main: download it from the latest run of this workflow on main
+      # (a pull request's run carries that pull request's PDF under the same name).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cv
+          path: build/cv.pdf
+          if-no-files-found: error
+      - name: Run the template's checks (they skip themselves in a CV made from it)
+        if: hashFiles('tests/test_template.py') != ''
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+          python3 tests/test_template.py
+          python3 tests/test_mutations.py
+
+  # Review files for a pull request: the PDF as it will be after the merge and a single-file
+  # A/B comparison against the base branch, both linked from a comment on the pull request. Every push builds new files and a new comment.
+  preview:
+    name: preview for pull request
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false # the build reads files of the pull request; the job's token is not left where they could reach it
+      - uses: typst-community/setup-typst@00ad6338f0b34724ea002136bfb701a6c18585b0 # v5.3.2
+        with:
+          typst-version: 0.15.1
+      - name: Install cwebp (for the comparison's images)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq webp
+      - name: Build the PDF and the A/B comparison
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: bash ./compare/pr-preview.sh "$BASE_SHA" "$PR" "$HEAD_SHA"
+      - name: Upload the PDF
+        id: pdf
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: preview/*.pdf
+          archive: false
+          if-no-files-found: error
+      - name: Upload the comparison
+        id: compare
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: preview/*_compare.html
+          archive: false
+          if-no-files-found: error
+      # A pull request from a fork gets a read-only token, so the comment is skipped there;
+      # the two files are still attached to the run as artifacts.
+      - name: Post the preview comment
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          PDF_URL: ${{ steps.pdf.outputs.artifact-url }}
+          COMPARE_URL: ${{ steps.compare.outputs.artifact-url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          marker='<!-- cv-preview -->'
+          body="$marker
+          ### CV preview
+
+          - [PDF of this version]($PDF_URL)
+          - [A/B comparison: the base branch vs this pull request]($COMPARE_URL) (download, then open in a browser)
+
+          Built from ${HEAD_SHA::7} on $(date -u '+%Y-%m-%d %H:%M UTC'). Each push posts a new comment with new files and removes the previous one. The links work for anyone with access to this repository."
+          body=$(printf '%s\n' "$body" | sed 's/^          //')
+          # A new comment lands at the bottom of the conversation, next to the push it belongs
+          # to; an edited one stays where it was first posted and is easy to take for stale.
+          old=$(gh api "repos/$GH_REPO/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")
+          gh api -X POST "repos/$GH_REPO/issues/$PR/comments" -f body="$body" --silent
+          for id in $old; do
+            gh api -X DELETE "repos/$GH_REPO/issues/comments/$id" --silent || true
+          done

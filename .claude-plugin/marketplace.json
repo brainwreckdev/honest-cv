@@ -1,0 +1,12 @@
+{
+  "name": "honest-cv",
+  "description": "Claude Code skills for CVs kept as Typst source, from the honest-cv repository",
+  "owner": { "name": "Ihor Khavkin", "url": "https://github.com/ikhavkin" },
+  "plugins": [
+    {
+      "name": "honest-cv",
+      "source": "./",
+      "description": "Seed a CV repository from an existing PDF, keep it as Typst source with CI previews, and improve it without inventing claims"
+    }
+  ]
+}

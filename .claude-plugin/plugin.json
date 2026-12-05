@@ -1,0 +1,11 @@
+{
+  "name": "honest-cv",
+  "version": "0.1.0",
+  "description": "Keep a CV as Typst source in a git repository: seed a new CV repository from an existing PDF, with faithful transcription and an adversarial recheck, then improve it without inventing claims.",
+  "author": { "name": "Ihor Khavkin", "url": "https://github.com/ikhavkin" },
+  "homepage": "https://github.com/brainwreckdev/honest-cv",
+  "repository": "https://github.com/brainwreckdev/honest-cv",
+  "license": "MIT",
+  "keywords": ["cv", "resume", "typst", "pdf"],
+  "skills": ["./.claude/skills/"]
+}
