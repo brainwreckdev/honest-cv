@@ -37,7 +37,8 @@ The rules are in [AGENTS.md](AGENTS.md). They are instructions and checks, not a
 [![Open Claude Code in a terminal](https://img.shields.io/badge/Open_in_Claude-Terminal-1a4480?style=for-the-badge)](https://brainwreck.dev/honest-cv/#terminal)
 
 The buttons lead to a page that opens Claude with a request typed in, for you to read and
-send: it asks for your PDF and whether the CV goes to GitHub or stays on this computer, then
+send: it asks for your PDF and whether the repository goes to GitHub or stays on this computer,
+then
 does what the steps below do.
 
 Either way you need a coding assistant ([Claude Code](https://claude.com/claude-code), Codex or
@@ -45,7 +46,7 @@ Antigravity), Git, [Typst](https://typst.app) 0.15.1 or newer, Python 3 and Popp
 a repository on GitHub its command-line tool `gh`. The assistant checks for the tools before
 it reads the PDF and says how to install whatever is missing.
 
-By hand:
+Without the buttons:
 
 1. Clone the template and start the assistant in its folder:
    `git clone https://github.com/brainwreckdev/honest-cv && cd honest-cv && claude`
