@@ -41,8 +41,10 @@ Work these out from the request and the PDF; ask only for what you cannot tell.
 - With GitHub, the transcribed CV and the original PDF (`reference/original.pdf`) are pushed
   to a private repository on GitHub, and its Actions runs build the PDF there and keep it
   as a downloadable artifact. Private limits who can see it; it is still on GitHub's servers.
-- With a local repository, nothing is pushed to a Git host until the user adds a remote.
-  Working with an assistant still sends the CV to that assistant's provider.
+- With a local repository, nothing is pushed to a Git host until the user adds a remote and
+  pushes.
+
+Either way, working with an assistant sends the CV to that assistant's provider.
 
 If the user asked for GitHub in their own words, that is their yes. If they only asked for
 "a repository" or "git", ask which they want before creating a remote one. Do not send the
