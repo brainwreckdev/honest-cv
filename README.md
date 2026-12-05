@@ -37,9 +37,8 @@ The rules are in [AGENTS.md](AGENTS.md). They are instructions and checks, not a
 [![Open Claude Code in a terminal](https://img.shields.io/badge/Open_in_Claude-Terminal-1a4480?style=for-the-badge)](https://brainwreck.dev/honest-cv/#terminal)
 
 The buttons lead to a page that opens Claude with a request typed in, for you to read and
-send: it asks for your PDF and whether the repository goes to GitHub or stays on this computer,
-then
-does what the steps below do.
+send: it asks for your PDF and whether the repository goes to GitHub or stays on this
+computer, then does what the steps below do.
 
 Either way you need a coding assistant ([Claude Code](https://claude.com/claude-code), Codex or
 Antigravity), Git, [Typst](https://typst.app) 0.15.1 or newer, Python 3 and Poppler, and for
