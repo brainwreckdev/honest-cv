@@ -85,12 +85,12 @@ def main():
         print(f"  note: {NO_MANAGER.get(system, NO_MANAGER['Linux'])}")
     missing = []
 
-    def line(ok, name, detail, fix=None, required=True):
-        mark = "ok     " if ok else ("MISSING" if required else "absent ")
+    def line(ok, name, detail, fix=None):
+        mark = "ok     " if ok else "MISSING"
         print(f"  {mark} {name:<12} {detail}")
         if not ok and fix:
             print(f"          -> {fix}")
-        if not ok and required:
+        if not ok:
             missing.append(name)
 
     # git
@@ -119,9 +119,9 @@ def main():
     elif shutil.which("gh"):
         code, _ = run("gh", "auth", "status")
         line(code == 0, "gh", "signed in" if code == 0 else "installed but not signed in",
-             "the user runs `gh auth login` themselves (it opens a browser)", required=need_github)
+             "the user runs `gh auth login` themselves (it opens a browser)")
     else:
-        line(False, "gh", "GitHub CLI (needed only for a GitHub repository)", how("gh", manager), required=need_github)
+        line(False, "gh", "GitHub CLI (needed only for a GitHub repository)", how("gh", manager))
 
     print("\nall required tools present" if not missing else "\nmissing: " + ", ".join(missing))
     sys.exit(1 if missing else 0)
