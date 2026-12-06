@@ -3,7 +3,8 @@
 A CV kept as source, and rules that let an AI assistant work on it without making things up.
 The words are one [Typst](https://typst.app) file, the layout another, and the PDF is built
 from them. Every change the assistant makes reaches you as a pull request with the rebuilt
-PDF and a before/after comparison, and you merge it.
+PDF and a before/after comparison, and you merge it. Without GitHub it is a branch, with the
+diff and the rebuilt PDF.
 
 <p><img src="docs/example.png" alt="The example CV built from this template" width="48%"></p>
 
@@ -38,7 +39,8 @@ The rules are in [AGENTS.md](AGENTS.md). They are instructions and checks, not a
 
 The buttons lead to a page that opens Claude with a request typed in, for you to read and
 send: it asks for your PDF and whether the repository goes to GitHub or stays on this
-computer, then does what the steps below do.
+computer, then does what the steps below do. Claude itself needs a plan that includes
+Claude Code.
 
 Either way you need a coding assistant ([Claude Code](https://claude.com/claude-code), Codex or
 Antigravity), Git, [Typst](https://typst.app) 0.15.1 or newer, Python 3 and Poppler, and for
@@ -71,8 +73,8 @@ Working with an assistant sends your CV to that assistant's provider.
 
 ## Start from the example, by hand
 
-You need Typst 0.15.1 or newer (`brew install typst`, `winget install Typst.Typst`, or a
-download from its releases page) to build, and Git for step 4.
+You need Git, and Typst 0.15.1 or newer (`brew install typst`, `winget install Typst.Typst`,
+or a download from its releases page) to build.
 
 ```sh
 git clone https://github.com/brainwreckdev/honest-cv my-cv && cd my-cv
@@ -86,8 +88,10 @@ git clone https://github.com/brainwreckdev/honest-cv my-cv && cd my-cv
    the first goes into the page footer and the PDF's title.
 3. Build again and look at the PDF.
 4. Run `tools/start-your-cv.sh` (on Windows, in Git Bash) to make the repository yours. It lists what it will do and
-   asks first: it deletes the template's Git history and the template's own tests, and makes
-   one first commit. Build once more, so the PDF records your own commit, then push to a
+   asks first: it deletes the template's Git history and the files that belong to the
+   template only (its tests, its guide, this script), replaces this README with a short one,
+   and makes one first commit. The `LICENSE` file stays: it covers the template's code, not
+   the words of your CV. Build once more, so the PDF records your own commit, then push to a
    **private** repository of your own.
 
 The look is a block of settings at the top of `style.typ`, each with a comment: colours, font,
