@@ -39,8 +39,8 @@ A word the original prints is kept even when the template shows the same thing a
 
 - A label before a value ("Phone:", "Date of birth:", "E-mail-ID:") stays in front of its
   value, also beside an icon.
-- A heading over the contact details ("Contact", "Personal details") stays as a `#section`
-  or a bold line.
+- A heading over the contact details ("Contact", "Personal details") stays: as a bold word
+  opening the contact line, or as a `#section` with those details under it.
 - A title the page gives itself ("RESUME", "Curriculum vitae") is the `kind:` of
   `cv.with(...)` when it is that word alone: it then prints in the page footer, not where
   it stood, which you name in the pull request ("CV", "Resume", "Lebenslauf", "Резюме",
