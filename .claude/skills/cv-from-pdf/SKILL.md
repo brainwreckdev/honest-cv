@@ -209,7 +209,7 @@ and the cases the rules below only name).
   capitals: type those in ordinary case and say so.
 - **Keep the order** of sections, entries and lines. Exceptions: a two-column original,
   read as one column, and the person's own phone, email or link printed only elsewhere than
-  under the name, which goes there ("Unusual originals" and "Contact line" in the
+  under the name, which goes there, with a place or address it would leave alone ("Unusual originals" and "Contact line" in the
   reference); name each in the pull request.
 - **Keep every printed word.** A label before a value ("Phone:"), a heading over the contact
   details, a title the page gives itself ("RESUME"): each stays, also where the template
@@ -373,7 +373,7 @@ The pull request description should let the owner review without opening the sou
 First version, transcribed from <file name> (<N> pages). Template: honest-cv at <the commit noted in stage 2>.
 
 ## Same as the original
-Wording, numbers and dates are unchanged, and so is the order <or: except that the original's two columns are read as one: wide column first; and that the contact details stood <where> and are now under the name>.
+Wording, numbers and dates are unchanged, and so is the order <or: except that the original's two columns are read as one: wide column first> <or, and: except that the contact details stood <where> and are now under the name>.
 
 ## Changed on purpose
 - <each likely typo kept as printed, with its CONFIRM: "enginer" (engineer?)>
