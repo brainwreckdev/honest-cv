@@ -70,7 +70,8 @@ Count them: list each entry with "<bullets in original> / <bullets in rebuilt>".
 Look for: a bullet that slid to the neighbouring job, two bullets merged or one split, a
 sub-role's dates swapped with the employer's dates, a section or a trailing line (references,
 consent clause, languages, interests) that was dropped, and a two-column original read in the
-wrong order.
+wrong order. The person's own phone, email and links are meant to stand under the name, and a
+contact heading with nothing left under it to be gone: report those only if an item is missing.
 ```
 
 ## Reviewer 3: wording and silent markup damage

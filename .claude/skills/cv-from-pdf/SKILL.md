@@ -207,10 +207,10 @@ and the cases the rules below only name).
 - **Keep capitals as printed** in names ("NORTHWIND" stays, with a `// CONFIRM`). The
   exception is text that is capital only because of its styling, section headings and small
   capitals: type those in ordinary case and say so.
-- **Keep the order** of sections, entries and lines. The two exceptions are a two-column
-  original, read as one column, and a phone, email or link printed elsewhere than under the
-  name, which goes there ("Unusual originals" and "Contact line" in the reference); name
-  each in the pull request.
+- **Keep the order** of sections, entries and lines. Exceptions: a two-column original,
+  read as one column, and the person's own phone, email or link printed only elsewhere than
+  under the name, which goes there ("Unusual originals" and "Contact line" in the
+  reference); name each in the pull request.
 - **Keep every printed word.** A label before a value ("Phone:"), a heading over the contact
   details, a title the page gives itself ("RESUME"): each stays, also where the template
   shows the same thing with an icon. Only a running page header or footer, or a contact
@@ -264,7 +264,8 @@ the pull request.
 - Few differences are expected: the page footer, a contact line's separators, the figures a
   numbered list prints by itself, a level's marks against the figures `#level` prints
   ("●●●●○" against "4/5"), an address printed in full where the original showed a
-  label, and other capitals in headings the original set in capitals. A name in other
+  label, a contact heading left out with nothing under it, and other capitals in headings
+  the original set in capitals. A name in other
   capitals is a retyping error, and a printed label such as "Phone:" is not expected to go.
 - Under "Characters of the original against cv.typ as typed", "figures", "letters" and
   "signs" must each say "the same", or you name each character listed.
@@ -372,7 +373,7 @@ The pull request description should let the owner review without opening the sou
 First version, transcribed from <file name> (<N> pages). Template: honest-cv at <the commit noted in stage 2>.
 
 ## Same as the original
-Wording, numbers and dates are unchanged, and so is the order <or: except that the original's two columns are read as one: wide column first; and that the phone, email and links stood <where> and are now under the name>.
+Wording, numbers and dates are unchanged, and so is the order <or: except that the original's two columns are read as one: wide column first; and that the contact details stood <where> and are now under the name>.
 
 ## Changed on purpose
 - <each likely typo kept as printed, with its CONFIRM: "enginer" (engineer?)>

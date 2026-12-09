@@ -15,7 +15,8 @@ wins.
   the hand-over.
 - **Two columns:** put the wide column's sections first (that is where the jobs are) and the
   narrow column's after, each in its own order, and ask the owner whether that order is right.
-  A phone, email or link in the narrow column goes under the name (see "Contact line").
+  The person's own phone, email or link in the narrow column goes under the name (see
+  "Contact line").
 - **A grid of items** (skills in four columns) becomes lines. Take the order from the text
   layer when it is clear (`pdftotext -raw` gives the order the file itself was written in:
   down each column, or across each row); when it is not, read row by row. Either way, put
@@ -42,8 +43,8 @@ A word the original prints is kept even when the template shows the same thing a
   value, also beside an icon.
 - A heading over the contact details ("Contact", "Personal details") stays where it stood,
   as a `#section` or a bold line, over the lines that do not go to the contact line (a date
-  of birth, a nationality, an address, skills). With nothing left under it, leave it out
-  and list it under "Changed on purpose".
+  of birth, a nationality, skills, an address standing with such lines). With nothing left
+  under it, leave it out and list it under "Changed on purpose".
 - A title the page gives itself ("RESUME", "Curriculum vitae") is the `kind:` of
   `cv.with(...)` when it is that word alone: it then prints in the page footer, not where
   it stood, which you name in the pull request ("CV", "Resume", "Lebenslauf", "Резюме",
@@ -64,11 +65,13 @@ A word the original prints is kept even when the template shows the same thing a
 
 ## Contact line
 
-- A phone, email or link to the person (a profile, a website) goes into the contact line
-  under the name, wherever the original prints it: in a side column, under a heading of its
-  own, at the end of the page. Keep their order, and name the move in the pull request. One
-  the original prints under the name as well stays in both places. A place or an address
-  moves with them only when it would otherwise be left alone under their heading.
+- The person's own phone, email or link (a profile, a website; not a referee's or an
+  employer's) goes into the contact line under the name, wherever else the original prints
+  it: in a side column, under a heading of its own, at the end of the page. Keep their
+  order, after what already stands under the name, and name the move in the pull request.
+  One the original prints under the name as well stays in both places. A place or an address
+  moves with them only when it would otherwise be left alone where they stood: under their
+  heading, or with no heading at all.
 - Use the icons for phone, email, LinkedIn, GitHub, location and website where the original
   has that item; they stand in for a mark the original prints between the items (`|`, `·`).
   Link text can be the address as printed. If the name itself is a link in the original,
