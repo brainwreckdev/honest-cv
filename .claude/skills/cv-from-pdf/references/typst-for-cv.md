@@ -15,6 +15,7 @@ wins.
   the hand-over.
 - **Two columns:** put the wide column's sections first (that is where the jobs are) and the
   narrow column's after, each in its own order, and ask the owner whether that order is right.
+  A phone, email or link in the narrow column goes under the name (see "Contact line").
 - **A grid of items** (skills in four columns) becomes lines. Take the order from the text
   layer when it is clear (`pdftotext -raw` gives the order the file itself was written in:
   down each column, or across each row); when it is not, read row by row. Either way, put
@@ -39,8 +40,10 @@ A word the original prints is kept even when the template shows the same thing a
 
 - A label before a value ("Phone:", "Date of birth:", "E-mail-ID:") stays in front of its
   value, also beside an icon.
-- A heading over the contact details ("Contact", "Personal details") stays as a `#section`
-  or a bold line.
+- A heading over the contact details ("Contact", "Personal details") stays where it stood,
+  as a `#section` or a bold line, over the lines that do not go to the contact line (a date
+  of birth, a nationality, an address, skills). With nothing left under it, leave it out
+  and list it under "Changed on purpose".
 - A title the page gives itself ("RESUME", "Curriculum vitae") is the `kind:` of
   `cv.with(...)` when it is that word alone: it then prints in the page footer, not where
   it stood, which you name in the pull request ("CV", "Resume", "Lebenslauf", "Резюме",
@@ -61,6 +64,11 @@ A word the original prints is kept even when the template shows the same thing a
 
 ## Contact line
 
+- A phone, email or link to the person (a profile, a website) goes into the contact line
+  under the name, wherever the original prints it: in a side column, under a heading of its
+  own, at the end of the page. Keep their order, and name the move in the pull request. One
+  the original prints under the name as well stays in both places. A place or an address
+  moves with them only when it would otherwise be left alone under their heading.
 - Use the icons for phone, email, LinkedIn, GitHub, location and website where the original
   has that item; they stand in for a mark the original prints between the items (`|`, `·`).
   Link text can be the address as printed. If the name itself is a link in the original,
@@ -133,8 +141,8 @@ A word the original prints is kept even when the template shows the same thing a
 - The template's icons (`#icon-mail`, `#icon-pin` and the rest) also work in the body, for
   example before a referee's email, when the original has the same icon there.
 - `#footnote-line[…]` is for a consent clause or other small print at the foot of the last page.
-- Text between `#header` and the first `#section` (an untitled statement, personal details)
-  is written there, as paragraphs or `#skill` lines. Do not invent a heading for it.
+- Text between `#header` and the first `#section` with no heading over it (a statement,
+  personal details) is written there, as paragraphs or `#skill` lines. Do not invent a heading for it.
 - *A line under the name* (a job title, a motto): `#header(headline: [Data Engineer])[Name][…]`.
 - *Two levels of headings* ("Publications" with "Journal articles" under it): `#section`
   for the upper, `#subsection[Journal articles]` for the lower.
