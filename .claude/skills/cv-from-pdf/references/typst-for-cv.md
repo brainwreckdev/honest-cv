@@ -66,12 +66,12 @@ A word the original prints is kept even when the template shows the same thing a
 ## Contact line
 
 - The person's own phone, email or link (a profile, a website; not a referee's or an
-  employer's, and not one inside an entry or a sentence) goes into the contact line under the name, wherever else the original prints
-  it: in a side column, under a heading of its own, at the end of the page. Keep their
-  order, after what already stands under the name, and name the move in the pull request.
-  One the original prints under the name as well stays in both places. A place or an address
-  moves with them only when it would otherwise be left alone where they stood: under their
-  heading, or with no heading at all.
+  employer's, and not one inside an entry or a sentence) goes into the contact line under the
+  name, wherever else the original prints it: in a side column, under a heading of its own,
+  at the end of the page. Keep their order, after what already stands under the name, and
+  name the move in the pull request. One the original prints under the name as well stays in
+  both places. A place or an address moves with them only when it would otherwise be left
+  alone where they stood: under their heading, or with no heading at all.
 - Use the icons for phone, email, LinkedIn, GitHub, location and website where the original
   has that item; they stand in for a mark the original prints between the items (`|`, `·`).
   Link text can be the address as printed. If the name itself is a link in the original,
@@ -145,8 +145,7 @@ A word the original prints is kept even when the template shows the same thing a
   example before a referee's email, when the original has the same icon there.
 - `#footnote-line[…]` is for a consent clause or other small print at the foot of the last page.
 - Text between `#header` and the first `#section` with no heading over it (a statement,
-  personal details other than the phone, email and links, which go to the contact line) is
-  written there, as paragraphs or `#skill` lines. Do not invent a heading for it.
+  personal details) is written there, as paragraphs or `#skill` lines. Do not invent a heading for it.
 - *A line under the name* (a job title, a motto): `#header(headline: [Data Engineer])[Name][…]`.
 - *Two levels of headings* ("Publications" with "Journal articles" under it): `#section`
   for the upper, `#subsection[Journal articles]` for the lower.
