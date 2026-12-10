@@ -208,9 +208,9 @@ and the cases the rules below only name).
   exception is text that is capital only because of its styling, section headings and small
   capitals: type those in ordinary case and say so.
 - **Keep the order** of sections, entries and lines. Exceptions: a two-column original, read
-  as one column, and the person's own phone, email or link printed only elsewhere than under
-  the name, which goes there, with a place or address that would otherwise be left alone
-  ("Unusual originals" and "Contact line" in the reference); name each in the pull request.
+  as one column ("Unusual originals" in the reference), and the person's own contact details
+  printed elsewhere than under the name, which go there as "Contact line" in the reference
+  says; name each in the pull request.
 - **Keep every printed word.** A label before a value ("Phone:"), a heading over the contact
   details, a title the page gives itself ("RESUME"): each stays, also where the template
   shows the same thing with an icon. Only a running page header or footer, or a contact

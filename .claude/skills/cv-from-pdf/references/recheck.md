@@ -20,10 +20,11 @@ Give every reviewer:
 You are checking a transcription. ORIGINAL is someone's CV as a PDF. REBUILT is the same CV
 retyped into a template by another agent, built from SOURCE (a Typst file). The rebuilt CV
 must make exactly the claims the original makes: nothing lost, nothing added, nothing
-reworded, nothing moved to a different job. Two changes are meant and are not findings: the
-person's own phone, email and links that ORIGINAL prints only elsewhere (not on the name or inside an entry
-or a sentence), and a place or address that stood alone with them, stand under the name; a contact
-heading with nothing left under it is gone.
+reworded, nothing moved to a different job. These changes are meant and
+are not findings: two columns read as one, the wide column first; the person's own phone, email
+and links that ORIGINAL prints only elsewhere (not on the name or inside an entry or a sentence),
+and a place or address not under the name already that stood alone with them, standing under the
+name; a contact heading with nothing left under it gone.
 
 Assume the transcription contains mistakes and that your job is to find them. Read both PDFs
 yourself: extract the text (pdftotext) AND look at the pages as images (pdftoppm -r 80 -png, written into a temporary folder or `build/`, never the repository's root),
