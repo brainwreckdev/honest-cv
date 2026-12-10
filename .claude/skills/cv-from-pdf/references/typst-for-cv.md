@@ -15,8 +15,8 @@ wins.
   the hand-over.
 - **Two columns:** put the wide column's sections first (that is where the jobs are) and the
   narrow column's after, each in its own order, and ask the owner whether that order is right.
-  The person's own phone, email or link that only the narrow column prints goes under the
-  name (see "Contact line").
+  The person's own phone, email or link in the narrow column goes under the name (see
+  "Contact line").
 - **A grid of items** (skills in four columns) becomes lines. Take the order from the text
   layer when it is clear (`pdftotext -raw` gives the order the file itself was written in:
   down each column, or across each row); when it is not, read row by row. Either way, put
