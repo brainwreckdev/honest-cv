@@ -70,8 +70,9 @@ A word the original prints is kept even when the template shows the same thing a
   name, wherever else the original prints it: in a side column, under a heading of its own,
   at the end of the page. Keep their order, after what already stands under the name, and
   name the move in the pull request. One the original prints under the name as well stays in
-  both places. A place or an address moves with them only when it would otherwise be left
-  alone where they stood: under their heading, or with no heading at all.
+  both places. A place or an address not under the name already moves with them only when
+  it would otherwise be left alone where they stood: under their heading, or with no heading
+  at all.
 - Use the icons for phone, email, LinkedIn, GitHub, location and website where the original
   has that item; they stand in for a mark the original prints between the items (`|`, `·`).
   Link text can be the address as printed. If the name itself is a link in the original,

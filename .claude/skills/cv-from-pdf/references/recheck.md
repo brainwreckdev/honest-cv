@@ -21,8 +21,8 @@ You are checking a transcription. ORIGINAL is someone's CV as a PDF. REBUILT is 
 retyped into a template by another agent, built from SOURCE (a Typst file). The rebuilt CV
 must make exactly the claims the original makes: nothing lost, nothing added, nothing
 reworded, nothing moved to a different job. Two changes are meant and are not findings: the
-person's own phone, email and links that ORIGINAL prints only elsewhere (not inside an entry or a
-sentence), and a place or address that stood alone with them, stand under the name; a contact
+person's own phone, email and links that ORIGINAL prints only elsewhere (not on the name or inside an entry
+or a sentence), and a place or address that stood alone with them, stand under the name; a contact
 heading with nothing left under it is gone.
 
 Assume the transcription contains mistakes and that your job is to find them. Read both PDFs
