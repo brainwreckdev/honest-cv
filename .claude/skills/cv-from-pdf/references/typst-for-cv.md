@@ -15,8 +15,8 @@ wins.
   the hand-over.
 - **Two columns:** put the wide column's sections first (that is where the jobs are) and the
   narrow column's after, each in its own order, and ask the owner whether that order is right.
-  The person's own phone, email or link in the narrow column goes under the name (see
-  "Contact line").
+  The person's own phone, email or link that only the narrow column prints goes under the
+  name (see "Contact line").
 - **A grid of items** (skills in four columns) becomes lines. Take the order from the text
   layer when it is clear (`pdftotext -raw` gives the order the file itself was written in:
   down each column, or across each row); when it is not, read row by row. Either way, put
@@ -66,7 +66,7 @@ A word the original prints is kept even when the template shows the same thing a
 ## Contact line
 
 - The person's own phone, email or link (a profile, a website; not a referee's or an
-  employer's, and not one inside an entry or a sentence) goes into the contact line under the
+  employer's, and not one on the name or inside an entry or a sentence) goes into the contact line under the
   name, wherever else the original prints it: in a side column, under a heading of its own,
   at the end of the page. Keep their order, after what already stands under the name, and
   name the move in the pull request. One the original prints under the name as well stays in
