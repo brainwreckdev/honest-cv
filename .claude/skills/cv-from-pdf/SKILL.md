@@ -207,12 +207,15 @@ and the cases the rules below only name).
 - **Keep capitals as printed** in names ("NORTHWIND" stays, with a `// CONFIRM`). The
   exception is text that is capital only because of its styling, section headings and small
   capitals: type those in ordinary case and say so.
-- **Keep the order** of sections, entries and lines. The one exception is a two-column
-  original, read as one column (see "Unusual originals"); name it in the pull request.
+- **Keep the order** of sections, entries and lines. Exceptions: a two-column original, read
+  as one column ("Unusual originals" in the reference), and the person's own contact details
+  printed elsewhere than under the name, which go there as "Contact line" in the reference
+  says; name each in the pull request.
 - **Keep every printed word.** A label before a value ("Phone:"), a heading over the contact
   details, a title the page gives itself ("RESUME"): each stays, also where the template
-  shows the same thing with an icon. Only a running page header or footer may be left out,
-  and you list it. ("Printed labels and titles" in the reference.)
+  shows the same thing with an icon. Only a running page header or footer, or a contact
+  heading with nothing left under it, may be left out, and you list it. ("Printed labels and
+  titles" in the reference.)
 - **Report what does not add up; do not resolve it.** Overlapping dates, one company spelled
   two ways, a doubled word, a figure called "current" under a job that ended: copy each as
   printed and put a `// CONFIRM` question above it.
@@ -261,7 +264,8 @@ the pull request.
 - Few differences are expected: the page footer, a contact line's separators, the figures a
   numbered list prints by itself, a level's marks against the figures `#level` prints
   ("●●●●○" against "4/5"), an address printed in full where the original showed a
-  label, and other capitals in headings the original set in capitals. A name in other
+  label, a contact heading left out with nothing under it, and other capitals in headings
+  the original set in capitals. A name in other
   capitals is a retyping error, and a printed label such as "Phone:" is not expected to go.
 - Under "Characters of the original against cv.typ as typed", "figures", "letters" and
   "signs" must each say "the same", or you name each character listed.
@@ -369,13 +373,13 @@ The pull request description should let the owner review without opening the sou
 First version, transcribed from <file name> (<N> pages). Template: honest-cv at <the commit noted in stage 2>.
 
 ## Same as the original
-Wording, numbers and dates are unchanged, and so is the order <or: except that the original's two columns are read as one: wide column first>.
+Wording, numbers and dates are unchanged, and so is the order <or: except that the original's two columns are read as one: wide column first> <or, and: except that <the phone, email, ...> stood <where> and are now under the name>.
 
 ## Changed on purpose
 - <each likely typo kept as printed, with its CONFIRM: "enginer" (engineer?)>
 - <words added: each word the original does not print, such as a service's name beside a handle; or "none">
 - <look: the template's own. Not carried over: second column (no setting for this), photo, level dots, ...; each with the `style.typ` setting that can bring something like it back, or "no setting for this">
-- <left out: a distributor's caption, the original's footer date>
+- <left out: a distributor's caption, the original's footer date, a "Contact" heading with nothing left under it>
 - <settings changed to fit the page count: text size, margins, spacing, with the template's values>
 
 ## Open questions (marked in cv.typ)
