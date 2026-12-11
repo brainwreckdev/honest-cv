@@ -592,7 +592,7 @@ def source_text(cv):
     cmd = ["--font-path", "fonts", "--ignore-system-fonts"]
     out = subprocess.run(["typst", "eval", "query(<cv-source>).first().value", "--in", os.path.basename(cv)] + cmd, cwd=here, capture_output=True)
     if out.returncode:
-        sys.exit(f"Cannot read the text of {cv} (its style.typ must be this template's, which records it): " + out.stderr.decode("utf-8", "replace").strip()[-400:])
+        sys.exit(f"Cannot read the text of {cv} (its style.typ must be this template's, which records it): " + out.stderr.decode("utf-8", "replace").strip()[:700])  # the start: Typst's message comes first, the source line after it
     import json
     return json.loads(out.stdout.decode("utf-8"))
 

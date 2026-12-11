@@ -722,6 +722,11 @@ def test_compare_text_source(tmp):
     out = subprocess.run([sys.executable, os.path.join(SCRIPTS, "compare_text.py"), os.path.join(d, "build", "cv.pdf"), os.path.join(d, "build", "cv.pdf"), "--source", os.path.join(d2, "cv.typ")], capture_output=True, text=True).stdout
     check("compare_text.py --source says nothing was the same when a letter differs, and prints what it compared", "Same words in both" not in out and "What this compared" in out and "What it did not" in out and "figures:\n" in out)
     words = lambda d, o=None: subprocess.run([sys.executable, os.path.join(SCRIPTS, "compare_text.py"), os.path.join(o or d, "build", "cv.pdf"), os.path.join(d, "build", "cv.pdf"), "--source", "cv.typ"], cwd=d, capture_output=True, text=True)
+    dn, _ = built("#section[Work]\n- Built things\n")
+    srcn = open(os.path.join(dn, "cv.typ"), encoding="utf-8").read()
+    open(os.path.join(dn, "cv.typ"), "w", encoding="utf-8").write(srcn.replace('name: "Test Person"', 'name: "Tess Parson"'))  # after the build: cv.typ no longer builds
+    r = words(dn)
+    check("compare_text.py prints Typst's own message when cv.typ does not build, not the end of its output", r.returncode != 0 and "the name is typed in two ways" in r.stderr + r.stdout and "name-check" in (r.stderr + r.stdout).split("the name is typed in two ways")[-1].split("\n")[0])
     dr, _ = built("#section[Work]\n- Built things #read(\"style.typ\").len()\n")
     r = words(dr)
     check("compare_text.py stops on a cv.typ that reads a file", "STOP: cv.typ holds 1 line(s)" in r.stdout and "Same words in both" not in r.stdout)
