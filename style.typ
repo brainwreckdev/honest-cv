@@ -184,11 +184,11 @@
 // order and with the same marks; capitals aside. #header may hold more (a title, a second
 // spelling in brackets, letters after the name).
 #let name-clean(s) = s.normalize(form: "nfc").replace(regex("[\u{ad}\u{61c}\u{200b}\u{200e}\u{200f}\u{202a}-\u{202d}\u{2060}\u{2066}-\u{2069}\u{feff}]"), "")  // without the marks of #keep-order, which do not print
-#let name-words(s) = name-clean(s).split(regex("[\\s,;:()\\[\\]/|\"\u{201c}\u{201d}\u{3001}\u{3008}-\u{3011}\u{3014}\u{3015}\u{ff0c}\u{ff1b}\u{ff1a}\u{ff08}\u{ff09}\u{ff0f}\u{ff3b}\u{ff3d}\u{ff5c}\u{ff62}\u{ff63}\u{060c}\u{061b}]+")).filter(w => w != "")
+#let name-words(s) = name-clean(s).split(regex("[\\s,;:()\\[\\]/|\u{3001}\u{3008}-\u{3011}\u{3014}\u{3015}\u{ff0c}\u{ff1b}\u{ff1a}\u{ff08}\u{ff09}\u{ff0f}\u{ff3b}\u{ff3d}\u{ff5c}\u{ff62}\u{ff63}\u{060c}\u{061b}]+")).filter(w => w != "")
 // A word of #header all in capitals is compared without accents, which capitals may drop or
 // change: ΝΙΚΟΣ for Νίκος, STRAUSS for Strauß, DENİZ for Deniz. Any other word, letter for letter.
 #let name-bare(w) = lower(w).normalize(form: "nfd").replace(regex("\\p{M}"), "").replace("ß", "ss").replace("ı", "i").replace("ς", "σ")
-#let name-match(top, w) = lower(top) == lower(w) or (top == upper(top) and top != lower(top) and top.contains(regex("\\p{L}\\p{M}*\\p{L}")) and name-bare(top) == name-bare(w))  // initials are not a word in capitals
+#let name-match(top, w) = lower(top) == lower(w) or (top == upper(top) and top != lower(top) and name-bare(top) == name-bare(w))
 #let same-name(short, top) = {
   let rest = name-words(top)
   let q(x) = "\"" + x + "\""
