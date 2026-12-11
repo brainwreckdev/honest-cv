@@ -164,3 +164,4 @@ people change most:
 | `body-links` | Links in the text: plain, coloured, or coloured and underlined |
 | `justify` | Lines filled out to both edges |
 | `page-numbers`, `footer-name` | The page footer |
+| `name-check` | `false` when the name in `cv.with` and the name in `#header` differ on purpose |

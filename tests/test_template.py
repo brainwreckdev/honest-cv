@@ -127,6 +127,10 @@ def test_refused_input(tmp):
     check("the message prints a name from #keep-order without its direction marks", rm.returncode != 0 and '"Maren Dell"' in rm.stderr)
     check("a name inside #keep-order in a right-to-left CV builds", rk.returncode == 0 and "#keep-order[Test Person]" in open(os.path.join(dk, "cv.typ"), encoding="utf-8").read())
     dn, rn = built("#section[S]\nx\n", style={"footer-name": "false"}, head="#header[#strong[Maren Dell]][somewhere]\n")
+    check("the message names the setting that turns the check off", "name-check" in rn.stderr)
+    do_, ro = built("#section[S]\nx\n", style={"name-check": "false"}, head="#header[#strong[Maren Dell]][somewhere]\n")
+    shown = subprocess.run(["pdftotext", os.path.join(do_, "build", "cv.pdf"), "-"], capture_output=True, text=True).stdout if ro.returncode == 0 else ""
+    check("with name-check off two different names build, each where it was typed", "Maren Dell" in shown and "Test Person — CV" in shown)
     check("with footer-name off the message does not speak of a page footer", rn.returncode != 0 and "PDF's title" in rn.stderr and "page footer" not in rn.stderr)
     for given, top in (("Lena Weiss", "Lena Wei\u00df"), ("Deniz Dell", "Den\u0131z Dell"), ("Maren Dell", "Maren Dell-Lee"), ("\u0645\u064f\u062d\u064e\u0645\u0651\u064e\u062f \u0639\u0644\u064a", "\u0645\u062d\u0645\u062f \u0639\u0644\u064a"), ("\u00c9lodie Dell", "Elodie Dell")):
         check(f"the build stops on name: {given!r} with #header[{top}]", names(given, top).returncode != 0)

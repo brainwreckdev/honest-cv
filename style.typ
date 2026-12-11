@@ -34,6 +34,7 @@
 #let photo = none // a picture beside the name: a file next to this one, such as "photo.jpg"; none for no picture
 #let page-numbers = true // "1 / 2" at the bottom right of each page
 #let footer-name = true // "Your Name — CV" at the bottom left of each page
+#let name-check = true // the build stops when a word of cv.with(name: …) is not in #header; false when the two differ on purpose
 #let lang = "en" // the language the CV is written in, as a two-letter code: "de", "fr", "pl", "uk", "he", "hi" … It sets the document's language, the quote marks typed as " and ', and the direction: Hebrew, Arabic and the like run right to left. Chinese alone may say which: "zh-CN" or "zh-Hans" (Simplified, also plain "zh"), "zh-TW", "zh-HK" or "zh-Hant" (Traditional).
 
 // A mistyped value above stops the build here; it would otherwise give the default look in silence.
@@ -197,7 +198,7 @@
     if i == none {
       let plain(x) = lower(x).replace(regex("[\u{2018}\u{2019}\u{02bb}\u{02bc}\u{2032}\u{ff07}\u{05f3}`\u{00b4}]"), "'").replace(regex("[\u{2010}-\u{2015}\u{2212}\u{05be}]"), "-")
       let near = name-words(top).find(x => plain(x) == plain(w) and lower(x) != lower(w))
-      return "cv.typ: the name is typed in two ways. cv.with(name: …) has " + q(short) + " (" + (if footer-name { "the page footer and " } else { "" }) + "the PDF's title); #header has " + q(name-clean(top).trim().replace(regex("\\s+"), " ")) + " (the top of the page). " + if near != none { "The apostrophe or hyphen of " + q(w) + " is another character in #header: copy the name from one place to the other." } else { q(w) + " is not a word of #header, or not in that order. Type the name the same in both; #header may hold more words." }
+      return "cv.typ: the name is typed in two ways. cv.with(name: …) has " + q(short) + " (" + (if footer-name { "the page footer and " } else { "" }) + "the PDF's title); #header has " + q(name-clean(top).trim().replace(regex("\\s+"), " ")) + " (the top of the page). " + if near != none { "The apostrophe or hyphen of " + q(w) + " is another character in #header: copy the name from one place to the other. If they differ on purpose, set name-check to false in style.typ." } else { q(w) + " is not a word of #header, or not in that order. Type the name the same in both; #header may hold more words. If they differ on purpose, set name-check to false in style.typ." }
     }
     rest = rest.slice(i + 1)
   }
@@ -206,7 +207,7 @@
 #let header(name, contact, headline: none) = {
   set par(spacing: 0.68em, justify: false)  // justify is for the text's paragraphs, not for the name and the lines under it
   in-header.update(true)  // body-links leaves the name and the contact line as they are
-  context { let n = state("cv-name", none).get(); let w = source-text(name); let m = if n == none or type(w) != str or name-words(w).len() == 0 { none } else { same-name(n, w) }; assert(m == none, message: if m == none { "" } else { m }) }
+  context { let n = state("cv-name", none).get(); let w = source-text(name); let m = if not name-check or n == none or type(w) != str or name-words(w).len() == 0 { none } else { same-name(n, w) }; assert(m == none, message: if m == none { "" } else { m }) }
   let words = align(header-align, {
     {
       show link: set text(fill: accent) // a name that is a link keeps the name's colour
