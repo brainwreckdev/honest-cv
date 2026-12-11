@@ -114,7 +114,7 @@ def test_refused_input(tmp):
         open(os.path.join(d, "cv.typ"), "w", encoding="utf-8").write(src)
         return typst(d)
     r = names("Maren O'Dell", "Maren O\u2019Dell")
-    check("a name with a straight apostrophe in cv.with and a curly one in #header stops the build, and the message names both places", r.returncode != 0 and "cv.with(name" in r.stderr and "#header" in r.stderr and "apostrophe" in r.stderr)
+    check("a name with a straight apostrophe in cv.with and a curly one in #header stops the build, and the message names both places", r.returncode != 0 and "cv.with(name" in r.stderr and "#header" in r.stderr and "apostrophe" in r.stderr and "set name-check to false in style.typ" in r.stderr.split("error:")[1].split("\n")[0])
     r = names("\u05d6'\u05d0\u05df \u05d3\u05dc", "\u05d6\u05f3\u05d0\u05df \u05d3\u05dc")
     check("a Hebrew geresh against an apostrophe stops the build, and the message says which mark", r.returncode != 0 and "apostrophe" in r.stderr)
     dw, rw = built("#section[S]\nx\n", style={"lang": '"he"'}, head="#header[#icon-link][somewhere]\n")
@@ -127,7 +127,7 @@ def test_refused_input(tmp):
     check("the message prints a name from #keep-order without its direction marks", rm.returncode != 0 and '"Maren Dell"' in rm.stderr)
     check("a name inside #keep-order in a right-to-left CV builds", rk.returncode == 0 and "#keep-order[Test Person]" in open(os.path.join(dk, "cv.typ"), encoding="utf-8").read())
     dn, rn = built("#section[S]\nx\n", style={"footer-name": "false"}, head="#header[#strong[Maren Dell]][somewhere]\n")
-    check("the message names the setting that turns the check off", "name-check" in rn.stderr)
+    check("the message names the setting that turns the check off", "set name-check to false in style.typ" in rn.stderr.split("error:")[1].split("\n")[0])
     do_, ro = built("#section[S]\nx\n", style={"name-check": "false"}, head="#header[#strong[Maren Dell]][somewhere]\n")
     shown = subprocess.run(["pdftotext", os.path.join(do_, "build", "cv.pdf"), "-"], capture_output=True, text=True).stdout if ro.returncode == 0 else ""
     check("with name-check off two different names build, each where it was typed", "Maren Dell" in shown and "Test Person — CV" in shown)
