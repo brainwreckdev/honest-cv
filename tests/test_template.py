@@ -727,6 +727,11 @@ def test_compare_text_source(tmp):
     open(os.path.join(dn, "cv.typ"), "w", encoding="utf-8").write(srcn.replace('name: "Test Person"', 'name: "Tess Parson"'))  # after the build: cv.typ no longer builds
     r = words(dn)
     check("compare_text.py prints Typst's own message when cv.typ does not build, not the end of its output", r.returncode != 0 and "the name is typed in two ways" in r.stderr + r.stdout and "name-check" in (r.stderr + r.stdout).split("the name is typed in two ways")[-1].split("\n")[0])
+    open(os.path.join(dn, "cv.typ"), "w", encoding="utf-8").write(srcn.replace('name: "Test Person"', 'name: "%s"' % ("Alexandrina " * 60)))
+    r = words(dn)
+    check("... whole for a very long message", "set name-check to false in style.typ" in r.stderr + r.stdout and max(len(line) for line in (r.stderr + r.stdout).split("\n")[1:]) <= 160)
+    open(os.path.join(dn, "cv.typ"), "w", encoding="utf-8").write(srcn + "\n#shares[Work][1,234][Play][5]\n")
+    check("... and with the line of cv.typ that Typst names after a long line of style.typ", "cv.typ:" in (lambda r: r.stderr + r.stdout)(words(dn)).split("\n", 1)[-1])
     dr, _ = built("#section[Work]\n- Built things #read(\"style.typ\").len()\n")
     r = words(dr)
     check("compare_text.py stops on a cv.typ that reads a file", "STOP: cv.typ holds 1 line(s)" in r.stdout and "Same words in both" not in r.stdout)
