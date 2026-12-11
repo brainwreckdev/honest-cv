@@ -183,15 +183,17 @@
 // #header for the top of the page. Every word of the first must stand in the second, in its
 // order and with the same marks; capitals aside. #header may hold more (a title, a second
 // spelling in brackets, letters after the name).
-#let name-words(s) = s.normalize(form: "nfc").split(regex("\\s+")).map(w => w.trim(regex("[,;:()\\[\\]]"))).filter(w => w != "")
+#let name-words(s) = s.normalize(form: "nfc").replace(regex("[\u{ad}\u{200b}\u{200e}\u{200f}\u{202a}-\u{202e}\u{2060}\u{2066}-\u{2069}\u{feff}]"), "").split(regex("[\\s,;:()\\[\\]\u{3001}\u{ff0c}\u{ff1b}\u{ff1a}\u{ff08}\u{ff09}\u{060c}\u{061b}]+")).filter(w => w != "")  // without the marks of #keep-order, which do not print
+#let name-fold(w) = lower(w).replace("\u{307}", "").replace("ß", "ss").replace("ı", "i")  // STRAUSS for Strauß, DENİZ for Deniz
 #let same-name(short, top) = {
   let rest = name-words(top)
+  let q(x) = "\"" + x + "\""
   for w in name-words(short) {
-    let i = rest.position(x => lower(x) == lower(w))
+    let i = rest.position(x => name-fold(x) == name-fold(w))
     if i == none {
-      let plain(x) = lower(x).replace(regex("[\u{2018}\u{2019}\u{02bc}`\u{00b4}]"), "'").replace(regex("[\u{2010}-\u{2015}\u{2212}]"), "-")
-      let near = name-words(top).find(x => plain(x) == plain(w) and lower(x) != lower(w))
-      return "cv.typ: the name is typed in two ways. cv.with(name: …) has " + repr(short) + " (the page footer and the PDF's title); #header has " + repr(top) + " (the top of the page). " + if near != none { "The apostrophe or hyphen of " + repr(w) + " is another character in #header: copy the name from one place to the other." } else { repr(w) + " is not in #header, or not in that order. Type the name the same in both; #header may hold more words." }
+      let plain(x) = name-fold(x).replace(regex("[\u{2018}\u{2019}\u{02bc}`\u{00b4}]"), "'").replace(regex("[\u{2010}-\u{2015}\u{2212}]"), "-")
+      let near = name-words(top).find(x => plain(x) == plain(w) and name-fold(x) != name-fold(w))
+      return "cv.typ: the name is typed in two ways. cv.with(name: …) has " + q(short) + " (" + (if footer-name { "the page footer and " } else { "" }) + "the PDF's title); #header has " + q(top.trim()) + " (the top of the page). " + if near != none { "The apostrophe or hyphen of " + q(w) + " is another character in #header: copy the name from one place to the other." } else { q(w) + " is not in #header, or not in that order. Type the name the same in both; #header may hold more words." }
     }
     rest = rest.slice(i + 1)
   }
@@ -200,7 +202,7 @@
 #let header(name, contact, headline: none) = {
   set par(spacing: 0.68em, justify: false)  // justify is for the text's paragraphs, not for the name and the lines under it
   in-header.update(true)  // body-links leaves the name and the contact line as they are
-  context { let n = state("cv-name", none).get(); let w = words-of(name); let m = if n == none or w.trim() == "" { none } else { same-name(n, w) }; assert(m == none, message: if m == none { "" } else { m }) }
+  context { let n = state("cv-name", none).get(); let w = source-text(name); let m = if n == none or type(w) != str or w.trim() == "" { none } else { same-name(n, w) }; assert(m == none, message: if m == none { "" } else { m }) }
   let words = align(header-align, {
     {
       show link: set text(fill: accent) // a name that is a link keeps the name's colour

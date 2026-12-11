@@ -118,9 +118,16 @@ def test_refused_input(tmp):
     r = names("Alex Example", "Maren Dell")
     check("another name in cv.with than in #header stops the build, and the message names the word", r.returncode != 0 and '"Alex" is not in #header' in r.stderr)
     check("the same words in another order stop the build", names("Dell Maren", "Maren Dell").returncode != 0)
+    d = project(tmp)
+    open(os.path.join(d, "cv.typ"), "w", encoding="utf-8").write(open(os.path.join(d, "cv.typ"), encoding="utf-8").read().replace("#header[Test Person]", "#header[#keep-order[Test Person]]"))
+    open(os.path.join(d, "style.typ"), "w", encoding="utf-8").write(open(os.path.join(d, "style.typ"), encoding="utf-8").read().replace('#let lang = "en"', '#let lang = "he"'))
+    check("a name inside #keep-order in a right-to-left CV builds", typst(d).returncode == 0)
+    r = names("\u0930\u093e\u092e \u0936\u0930\u094d\u092e\u093e", "Maren Dell")
+    check("the message prints a name in another script as it is typed, not in escapes", r.returncode != 0 and "\u0936\u0930\u094d\u092e\u093e" in r.stderr and "\\u{" not in r.stderr)
     check("a hyphen in one place and a dash in the other stop the build", names("Ann-Lee Dell", "Ann\u2013Lee Dell").returncode != 0)
     for given, top in (("Maren O'Dell", "Maren O'Dell"), ("Maren Dell", "Maren (Mo) Dell"), ("Maren O'Dell", "Dr. MAREN O'DELL, PhD"), ("Maren O'Dell", '#link("https://example.org")[*Maren* \\ O\'Dell]'),
-                       ("Maren Dell", "Maren~Dell"), ("Jose\u0301 Dell", "Jos\u00e9 Dell"), ("Maren Dell", '#image("icons/classic/link.svg", width: 2cm)')):
+                       ("Maren Dell", "Maren~Dell"), ("Lena Wei\u00df", "LENA WEISS"), ("Deniz Dell", "DEN\u0130Z DELL"), ("I\u015f\u0131k Dell", "I\u015eIK DELL"), ("Maren Dell", "Maren#linebreak()Dell"), ("Maren Dell", "Maren#h(1em)Dell"), ("Maren Dell", "Maren Dell,PhD"),
+                       ("\u738b\u5c0f\u660e", "\u738b\u5c0f\u660e\uff08Wang Xiaoming\uff09"), ("\u0645\u062d\u0645\u062f \u0639\u0644\u064a", "\u0645\u062d\u0645\u062f \u0639\u0644\u064a\u060c \u062f\u0643\u062a\u0648\u0631\u0627\u0647"), ("Jose\u0301 Dell", "Jos\u00e9 Dell"), ("Maren Dell", '#image("icons/classic/link.svg", width: 2cm)')):
         r = names(given, top)
         check(f"the build takes name: {given!r} with #header[{top}]", r.returncode == 0)
     check("a well-formed chart and level build", typst(project(tmp, "#section[S]\n#shares[A][2][B][1] #level(3.5, of: 5)\n")).returncode == 0)
@@ -740,10 +747,10 @@ def test_compare_text_source(tmp):
     check("compare_text.py lists a hyphen dropped at a line's end inside an address or a figure, and does not join over it",
           back == 0 and len(left) == 3)
     check("a figure that ends a quotation before a full stop is compared without the quote mark", compare_text.trimmed('2020".', False) == "2020" and compare_text.trimmed("x86-64\u201d.", False) == "x86-64" and compare_text.blind('."2020') == compare_text.blind(".\u201d2020"))
-    do, _ = built("#section[Work]\n- Built things\n", style={"footer-name": "false", "page-numbers": "false"})
+    do, _ = built("#section[Work]\n- Built things\n", style={"footer-name": "false", "page-numbers": "false"}, head="Test Person\n\nsomewhere\n\n")  # no #header: the build would refuse another name in it than in cv.with
     dw2 = project(tmp, "#section[Work]\n- Built things\n")
     srcw = open(os.path.join(dw2, "cv.typ"), encoding="utf-8").read()
-    open(os.path.join(dw2, "cv.typ"), "w", encoding="utf-8").write(srcw.replace("Test Person", "Tess Parson"))  # in #header too: the build asks for the same name in both
+    open(os.path.join(dw2, "cv.typ"), "w", encoding="utf-8").write(srcw.replace('name: "Test Person"', 'name: "Tess Parson"').replace("#header[Test Person][somewhere]\n", "Test Person\n\nsomewhere\n\n"))
     typst(dw2); os.makedirs(os.path.join(dw2, "build")); os.replace(os.path.join(dw2, "out.pdf"), os.path.join(dw2, "build", "cv.pdf"))
     r = words(dw2, do)
     check("compare_text.py says so when the footer's name is not the original's", "hold words the original does not" in r.stdout and "Tess" in r.stdout and "Same words in both" not in r.stdout)
