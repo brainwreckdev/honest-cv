@@ -183,17 +183,20 @@
 // #header for the top of the page. Every word of the first must stand in the second, in its
 // order and with the same marks; capitals aside. #header may hold more (a title, a second
 // spelling in brackets, letters after the name).
-#let name-words(s) = s.normalize(form: "nfc").replace(regex("[\u{ad}\u{200b}\u{200e}\u{200f}\u{202a}-\u{202e}\u{2060}\u{2066}-\u{2069}\u{feff}]"), "").split(regex("[\\s,;:()\\[\\]\u{3001}\u{ff0c}\u{ff1b}\u{ff1a}\u{ff08}\u{ff09}\u{060c}\u{061b}]+")).filter(w => w != "")  // without the marks of #keep-order, which do not print
-#let name-fold(w) = lower(w).replace("\u{307}", "").replace("ß", "ss").replace("ı", "i")  // STRAUSS for Strauß, DENİZ for Deniz
+#let name-words(s) = s.normalize(form: "nfc").replace(regex("[\u{ad}\u{61c}\u{200b}\u{200e}\u{200f}\u{202a}-\u{202e}\u{2060}\u{2066}-\u{2069}\u{feff}]"), "").split(regex("[\\s,;:()\\[\\]/|\u{3001}\u{3010}\u{3011}\u{ff0c}\u{ff1b}\u{ff1a}\u{ff08}\u{ff09}\u{ff0f}\u{ff3b}\u{ff3d}\u{060c}\u{061b}]+")).filter(w => w != "")  // without the marks of #keep-order, which do not print
+// A word of #header all in capitals is compared without accents, which capitals may drop or
+// change: ΝΙΚΟΣ for Νίκος, STRAUSS for Strauß, DENİZ for Deniz. Any other word, letter for letter.
+#let name-bare(w) = lower(w).normalize(form: "nfd").replace(regex("\\p{M}"), "").replace("ß", "ss").replace("ı", "i").replace("ς", "σ")
+#let name-match(top, w) = lower(top) == lower(w) or (top == upper(top) and top != lower(top) and name-bare(top) == name-bare(w))
 #let same-name(short, top) = {
   let rest = name-words(top)
   let q(x) = "\"" + x + "\""
   for w in name-words(short) {
-    let i = rest.position(x => name-fold(x) == name-fold(w))
+    let i = rest.position(x => name-match(x, w))
     if i == none {
-      let plain(x) = name-fold(x).replace(regex("[\u{2018}\u{2019}\u{02bc}`\u{00b4}]"), "'").replace(regex("[\u{2010}-\u{2015}\u{2212}]"), "-")
-      let near = name-words(top).find(x => plain(x) == plain(w) and name-fold(x) != name-fold(w))
-      return "cv.typ: the name is typed in two ways. cv.with(name: …) has " + q(short) + " (" + (if footer-name { "the page footer and " } else { "" }) + "the PDF's title); #header has " + q(top.trim()) + " (the top of the page). " + if near != none { "The apostrophe or hyphen of " + q(w) + " is another character in #header: copy the name from one place to the other." } else { q(w) + " is not in #header, or not in that order. Type the name the same in both; #header may hold more words." }
+      let plain(x) = lower(x).replace(regex("[\u{2018}\u{2019}\u{02bb}\u{02bc}\u{2032}\u{ff07}`\u{00b4}]"), "'").replace(regex("[\u{2010}-\u{2015}\u{2212}\u{05be}]"), "-")
+      let near = name-words(top).find(x => plain(x) == plain(w) and lower(x) != lower(w))
+      return "cv.typ: the name is typed in two ways. cv.with(name: …) has " + q(short) + " (" + (if footer-name { "the page footer and " } else { "" }) + "the PDF's title); #header has " + q(top.trim().replace(regex("\\s+"), " ")) + " (the top of the page). " + if near != none { "The apostrophe or hyphen of " + q(w) + " is another character in #header: copy the name from one place to the other." } else { q(w) + " is not a word of #header, or not in that order. Type the name the same in both; #header may hold more words." }
     }
     rest = rest.slice(i + 1)
   }
