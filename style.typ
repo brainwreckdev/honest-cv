@@ -183,12 +183,12 @@
 // #header for the top of the page. Every word of the first must stand in the second, in its
 // order and with the same marks; capitals aside. #header may hold more (a title, a second
 // spelling in brackets, letters after the name).
-#let name-clean(s) = s.normalize(form: "nfc").replace(regex("[\u{ad}\u{61c}\u{200b}\u{200e}\u{200f}\u{202c}\u{202d}\u{2060}\u{2066}-\u{2069}\u{feff}]"), "")  // without the marks of #keep-order, which do not print
-#let name-words(s) = name-clean(s).split(regex("[\\s,;:()\\[\\]/|\u{3001}\u{3008}-\u{3011}\u{3014}\u{3015}\u{ff0c}\u{ff1b}\u{ff1a}\u{ff08}\u{ff09}\u{ff0f}\u{ff3b}\u{ff3d}\u{ff5c}\u{060c}\u{061b}]+")).filter(w => w != "")
+#let name-clean(s) = s.normalize(form: "nfc").replace(regex("[\u{ad}\u{61c}\u{200b}\u{200e}\u{200f}\u{202a}-\u{202d}\u{2060}\u{2066}-\u{2069}\u{feff}]"), "")  // without the marks of #keep-order, which do not print
+#let name-words(s) = name-clean(s).split(regex("[\\s,;:()\\[\\]/|\"\u{201c}\u{201d}\u{3001}\u{3008}-\u{3011}\u{3014}\u{3015}\u{ff0c}\u{ff1b}\u{ff1a}\u{ff08}\u{ff09}\u{ff0f}\u{ff3b}\u{ff3d}\u{ff5c}\u{ff62}\u{ff63}\u{060c}\u{061b}]+")).filter(w => w != "")
 // A word of #header all in capitals is compared without accents, which capitals may drop or
 // change: ΝΙΚΟΣ for Νίκος, STRAUSS for Strauß, DENİZ for Deniz. Any other word, letter for letter.
 #let name-bare(w) = lower(w).normalize(form: "nfd").replace(regex("\\p{M}"), "").replace("ß", "ss").replace("ı", "i").replace("ς", "σ")
-#let name-match(top, w) = lower(top) == lower(w) or (top == upper(top) and top != lower(top) and top.matches(regex("\\p{L}")).len() > 1 and name-bare(top) == name-bare(w))  // an initial is not a word in capitals
+#let name-match(top, w) = lower(top) == lower(w) or (top == upper(top) and top != lower(top) and top.contains(regex("\\p{L}\\p{M}*\\p{L}")) and name-bare(top) == name-bare(w))  // initials are not a word in capitals
 #let same-name(short, top) = {
   let rest = name-words(top)
   let q(x) = "\"" + x + "\""
@@ -206,7 +206,7 @@
 #let header(name, contact, headline: none) = {
   set par(spacing: 0.68em, justify: false)  // justify is for the text's paragraphs, not for the name and the lines under it
   in-header.update(true)  // body-links leaves the name and the contact line as they are
-  context { let n = state("cv-name", none).get(); let w = source-text(name); let m = if n == none or type(w) != str or w.trim() == "" { none } else { same-name(n, w) }; assert(m == none, message: if m == none { "" } else { m }) }
+  context { let n = state("cv-name", none).get(); let w = source-text(name); let m = if n == none or type(w) != str or name-words(w).len() == 0 { none } else { same-name(n, w) }; assert(m == none, message: if m == none { "" } else { m }) }
   let words = align(header-align, {
     {
       show link: set text(fill: accent) // a name that is a link keeps the name's colour

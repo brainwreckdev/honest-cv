@@ -115,6 +115,10 @@ def test_refused_input(tmp):
         return typst(d)
     r = names("Maren O'Dell", "Maren O\u2019Dell")
     check("a name with a straight apostrophe in cv.with and a curly one in #header stops the build, and the message names both places", r.returncode != 0 and "cv.with(name" in r.stderr and "#header" in r.stderr and "apostrophe" in r.stderr)
+    r = names("\u05d6'\u05d0\u05df \u05d3\u05dc", "\u05d6\u05f3\u05d0\u05df \u05d3\u05dc")
+    check("a Hebrew geresh against an apostrophe stops the build, and the message says which mark", r.returncode != 0 and "apostrophe" in r.stderr)
+    dw, rw = built("#section[S]\nx\n", style={"lang": '"he"'}, head="#header[#icon-link][somewhere]\n")
+    check("a #header name with no words builds in a right-to-left CV too", rw.returncode == 0)
     r = names("Alex Example", "Maren Dell")
     check("another name in cv.with than in #header stops the build, and the message names the word", r.returncode != 0 and '"Alex" is not a word of #header' in r.stderr)
     check("the same words in another order stop the build", names("Dell Maren", "Maren Dell").returncode != 0)
@@ -124,13 +128,13 @@ def test_refused_input(tmp):
     check("a name inside #keep-order in a right-to-left CV builds", rk.returncode == 0 and "#keep-order[Test Person]" in open(os.path.join(dk, "cv.typ"), encoding="utf-8").read())
     dn, rn = built("#section[S]\nx\n", style={"footer-name": "false"}, head="#header[#strong[Maren Dell]][somewhere]\n")
     check("with footer-name off the message does not speak of a page footer", rn.returncode != 0 and "PDF's title" in rn.stderr and "page footer" not in rn.stderr)
-    for given, top in (("Lena Weiss", "Lena Wei\u00df"), ("Deniz Dell", "Den\u0131z Dell"), ("Maren Dell", "Maren Dell-Lee"), ("\u00c9. Dell", "E. Dell"), ("\u0645\u064f\u062d\u064e\u0645\u0651\u064e\u062f \u0639\u0644\u064a", "\u0645\u062d\u0645\u062f \u0639\u0644\u064a"), ("\u00c9lodie Dell", "Elodie Dell")):
+    for given, top in (("Lena Weiss", "Lena Wei\u00df"), ("Deniz Dell", "Den\u0131z Dell"), ("Maren Dell", "Maren Dell-Lee"), ("\u00c9. Dell", "E. Dell"), ("J.-\u00c9. Dell", "J.-E. Dell"), ("\u0645\u064f\u062d\u064e\u0645\u0651\u064e\u062f \u0639\u0644\u064a", "\u0645\u062d\u0645\u062f \u0639\u0644\u064a"), ("\u00c9lodie Dell", "Elodie Dell")):
         check(f"the build stops on name: {given!r} with #header[{top}]", names(given, top).returncode != 0)
     r = names("\u0930\u093e\u092e \u0936\u0930\u094d\u092e\u093e", "Maren Dell")
     check("the message prints a name in another script as it is typed, not in escapes", r.returncode != 0 and "\u0936\u0930\u094d\u092e\u093e" in r.stderr and "\\u{" not in r.stderr)
     check("a hyphen in one place and a dash in the other stop the build", names("Ann-Lee Dell", "Ann\u2013Lee Dell").returncode != 0)
     for given, top in (("Maren O'Dell", "Maren O'Dell"), ("Maren Dell", "Maren (Mo) Dell"), ("Maren O'Dell", "Dr. MAREN O'DELL, PhD"), ("Maren O'Dell", '#link("https://example.org")[*Maren* \\ O\'Dell]'),
-                       ("Maren Dell", "Maren~Dell"), ("Lena Wei\u00df", "LENA WEISS"), ("Deniz Dell", "DEN\u0130Z DELL"), ("I\u015f\u0131k Dell", "I\u015eIK DELL"), ("Maren Dell", "Maren#linebreak()Dell"), ("Maren Dell", "Maren#h(1em)Dell"), ("Maren Dell", "Maren Dell,PhD"), ("Maren Dell", "Maren Dell/PhD"), ("\u5c71\u7530\u592a\u90ce", "\u5c71\u7530\u592a\u90ce\u300c\u3084\u307e\u3060\u300d"), ("\u039d\u03af\u03ba\u03bf\u03c2 \u0394\u03b5\u03bb\u03bb\u03ae\u03c2", "\u039d\u0399\u039a\u039f\u03a3 \u0394\u0395\u039b\u039b\u0397\u03a3"), ("\u00c9lodie Dell", "ELODIE DELL"), ("\u738b\u5c0f\u660e", "\u738b\u5c0f\u660e\uff3bWang\uff3d"),
+                       ("Maren Dell", "Maren~Dell"), ("Lena Wei\u00df", "LENA WEISS"), ("Deniz Dell", "DEN\u0130Z DELL"), ("I\u015f\u0131k Dell", "I\u015eIK DELL"), ("Maren Dell", "Maren#linebreak()Dell"), ("Maren Dell", "Maren#h(1em)Dell"), ("Maren Dell", "Maren Dell,PhD"), ("Maren Dell", "Maren Dell/PhD"), ("Maren de la Dell", "Maren De La Dell"), ("Mo Dell", 'Maren "Mo" Dell'), ("\u05d3\u05e0\u05d4 \u05d3\u05dc", "\u202b\u05d3\u05e0\u05d4 \u05d3\u05dc\u202c"), ("\u5c71\u7530\u592a\u90ce", "\u5c71\u7530\u592a\u90ce\u300c\u3084\u307e\u3060\u300d"), ("\u039d\u03af\u03ba\u03bf\u03c2 \u0394\u03b5\u03bb\u03bb\u03ae\u03c2", "\u039d\u0399\u039a\u039f\u03a3 \u0394\u0395\u039b\u039b\u0397\u03a3"), ("\u00c9lodie Dell", "ELODIE DELL"), ("\u738b\u5c0f\u660e", "\u738b\u5c0f\u660e\uff3bWang\uff3d"),
                        ("\u738b\u5c0f\u660e", "\u738b\u5c0f\u660e\uff08Wang Xiaoming\uff09"), ("\u0645\u062d\u0645\u062f \u0639\u0644\u064a", "\u0645\u062d\u0645\u062f \u0639\u0644\u064a\u060c \u062f\u0643\u062a\u0648\u0631\u0627\u0647"), ("Jose\u0301 Dell", "Jos\u00e9 Dell"), ("Maren Dell", '#image("icons/classic/link.svg", width: 2cm)')):
         r = names(given, top)
         check(f"the build takes name: {given!r} with #header[{top}]", r.returncode == 0)
