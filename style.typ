@@ -34,6 +34,7 @@
 #let photo = none // a picture beside the name: a file next to this one, such as "photo.jpg"; none for no picture
 #let page-numbers = true // "1 / 2" at the bottom right of each page
 #let footer-name = true // "Your Name — CV" at the bottom left of each page
+#let name-check = true // the build stops when a word of cv.with(name: …) is not in #header; false when the two differ on purpose
 #let lang = "en" // the language the CV is written in, as a two-letter code: "de", "fr", "pl", "uk", "he", "hi" … It sets the document's language, the quote marks typed as " and ', and the direction: Hebrew, Arabic and the like run right to left. Chinese alone may say which: "zh-CN" or "zh-Hans" (Simplified, also plain "zh"), "zh-TW", "zh-HK" or "zh-Hant" (Traditional).
 
 // A mistyped value above stops the build here; it would otherwise give the default look in silence.
@@ -170,6 +171,7 @@
   show link: it => if body-links != "underline" { it } else { context if state("cv-in-header", false).get() { it } else { underline(offset: 1.5pt, stroke: 0.5pt, it) } }
   set list(marker: text(fill: muted)[•], indent: 0pt, body-indent: 7pt, spacing: 0.74em)
   [#metadata(source-text(body))<cv-source>]
+  state("cv-name", none).update(name)  // #header checks its own name against this one
   body
 }
 
@@ -178,9 +180,34 @@
 // under the name (a job title, a motto) goes in `headline`:
 //   #header(headline: [Data Engineer])[Alex Example][contact lines]
 #let in-header = state("cv-in-header", false)
+// The name is typed twice: in cv.with(name: …) for the page footer and the PDF's title, and in
+// #header for the top of the page. Every word of the first must stand in the second, in its
+// order and with the same marks; capitals aside. #header may hold more (a title, a second
+// spelling in brackets, letters after the name).
+#let name-clean(s) = s.normalize(form: "nfc").replace(regex("[\u{ad}\u{61c}\u{200b}\u{200e}\u{200f}\u{202a}-\u{202d}\u{2060}\u{2066}-\u{2069}\u{feff}]"), "")  // without the marks of #keep-order, which do not print
+#let name-words(s) = name-clean(s).split(regex("[\\s,;:()\\[\\]/|\u{3001}\u{3008}-\u{3011}\u{3014}\u{3015}\u{ff0c}\u{ff1b}\u{ff1a}\u{ff08}\u{ff09}\u{ff0f}\u{ff3b}\u{ff3d}\u{ff5c}\u{ff62}\u{ff63}\u{060c}\u{061b}]+")).filter(w => w != "")
+// A word of #header all in capitals is compared without accents, which capitals may drop or
+// change: ΝΙΚΟΣ for Νίκος, STRAUSS for Strauß, DENİZ for Deniz. Any other word, letter for letter.
+#let name-bare(w) = lower(w).normalize(form: "nfd").replace(regex("\\p{M}"), "").replace("ß", "ss").replace("ı", "i").replace("ς", "σ")
+#let name-match(top, w) = lower(top) == lower(w) or (top == upper(top) and top != lower(top) and name-bare(top) == name-bare(w))
+#let same-name(short, top) = {
+  let rest = name-words(top)
+  let q(x) = "\"" + x + "\""
+  for w in name-words(short) {
+    let i = rest.position(x => name-match(x, w))
+    if i == none {
+      let plain(x) = lower(x).replace(regex("[\u{2018}\u{2019}\u{02bb}\u{02bc}\u{2032}\u{ff07}\u{05f3}`\u{00b4}]"), "'").replace(regex("[\u{2010}-\u{2015}\u{2212}\u{05be}]"), "-")
+      let near = name-words(top).find(x => plain(x) == plain(w) and lower(x) != lower(w))
+      return "cv.typ: the name is typed in two ways. cv.with(name: …) has " + q(short) + " (" + (if footer-name { "the page footer and " } else { "" }) + "the PDF's title); #header has " + q(name-clean(top).trim().replace(regex("\\s+"), " ")) + " (the top of the page). " + if near != none { "The apostrophe or hyphen of " + q(w) + " is another character in #header: copy the name from one place to the other. If they differ on purpose, set name-check to false in style.typ." } else { q(w) + " is not a word of #header, or not in that order. Type the name the same in both; #header may hold more words. If they differ on purpose, set name-check to false in style.typ." }
+    }
+    rest = rest.slice(i + 1)
+  }
+  none
+}
 #let header(name, contact, headline: none) = {
   set par(spacing: 0.68em, justify: false)  // justify is for the text's paragraphs, not for the name and the lines under it
   in-header.update(true)  // body-links leaves the name and the contact line as they are
+  context { let n = state("cv-name", none).get(); let w = source-text(name); let m = if not name-check or n == none or type(w) != str or name-words(w).len() == 0 { none } else { same-name(n, w) }; assert(m == none, message: if m == none { "" } else { m }) }
   let words = align(header-align, {
     {
       show link: set text(fill: accent) // a name that is a link keeps the name's colour

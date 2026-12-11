@@ -65,6 +65,8 @@ def built(body, style=None, head=None):
     d = project(tmp, body)
     if head is not None:
         src = open(os.path.join(d, "cv.typ"), encoding="utf-8").read()
+        m = re.match(r"#header(?:\([^\n]*?\))?\[([^\[\]#\\]+)\]", head)  # a plain name: cv.with takes it too, as the build asks
+        src = src.replace('name: "Test Person"', 'name: "%s"' % m.group(1)) if m else src
         open(os.path.join(d, "cv.typ"), "w", encoding="utf-8").write(src.replace("#header[Test Person][somewhere]\n", head))
     text = open(os.path.join(d, "style.typ"), encoding="utf-8").read()
     for k, v in (style or {}).items():
@@ -106,6 +108,40 @@ def test_refused_input(tmp):
     """Malformed input to a building block stops the build with a message instead of dropping content."""
     for body in ("#shares[Visible][1][Lost]", "#shares[A][0][B][0]", "#level(1, of: 0)", "#level(50, of: 5)"):
         check(f"build refuses {body}", typst(project(tmp, "#section[S]\n" + body + "\n")).returncode != 0)
+    def names(given, top):
+        d = project(tmp)
+        src = open(os.path.join(d, "cv.typ"), encoding="utf-8").read().replace('name: "Test Person"', 'name: "%s"' % given).replace("#header[Test Person]", "#header[%s]" % top)
+        open(os.path.join(d, "cv.typ"), "w", encoding="utf-8").write(src)
+        return typst(d)
+    r = names("Maren O'Dell", "Maren O\u2019Dell")
+    check("a name with a straight apostrophe in cv.with and a curly one in #header stops the build, and the message names both places", r.returncode != 0 and "cv.with(name" in r.stderr and "#header" in r.stderr and "apostrophe" in r.stderr and "set name-check to false in style.typ" in r.stderr.split("error:")[1].split("\n")[0])
+    r = names("\u05d6'\u05d0\u05df \u05d3\u05dc", "\u05d6\u05f3\u05d0\u05df \u05d3\u05dc")
+    check("a Hebrew geresh against an apostrophe stops the build, and the message says which mark", r.returncode != 0 and "apostrophe" in r.stderr)
+    dw, rw = built("#section[S]\nx\n", style={"lang": '"he"'}, head="#header[#icon-link][somewhere]\n")
+    check("a #header name with no words builds in a right-to-left CV too", rw.returncode == 0)
+    r = names("Alex Example", "Maren Dell")
+    check("another name in cv.with than in #header stops the build, and the message names the word", r.returncode != 0 and '"Alex" is not a word of #header' in r.stderr)
+    check("the same words in another order stop the build", names("Dell Maren", "Maren Dell").returncode != 0)
+    dk, rk = built("#section[S]\nx\n", style={"lang": '"he"'}, head="#header[#keep-order[Test Person]][somewhere]\n")
+    dm, rm = built("#section[S]\nx\n", style={"lang": '"he"'}, head="#header[#keep-order[#strong[Maren Dell]]][somewhere]\n")
+    check("the message prints a name from #keep-order without its direction marks", rm.returncode != 0 and '"Maren Dell"' in rm.stderr)
+    check("a name inside #keep-order in a right-to-left CV builds", rk.returncode == 0 and "#keep-order[Test Person]" in open(os.path.join(dk, "cv.typ"), encoding="utf-8").read())
+    dn, rn = built("#section[S]\nx\n", style={"footer-name": "false"}, head="#header[#strong[Maren Dell]][somewhere]\n")
+    check("the message names the setting that turns the check off", "set name-check to false in style.typ" in rn.stderr.split("error:")[1].split("\n")[0])
+    do_, ro = built("#section[S]\nx\n", style={"name-check": "false"}, head="#header[#strong[Maren Dell]][somewhere]\n")
+    shown = subprocess.run(["pdftotext", os.path.join(do_, "build", "cv.pdf"), "-"], capture_output=True, text=True).stdout if ro.returncode == 0 else ""
+    check("with name-check off two different names build, each where it was typed", "Maren Dell" in shown and "Test Person — CV" in shown)
+    check("with footer-name off the message does not speak of a page footer", rn.returncode != 0 and "PDF's title" in rn.stderr and "page footer" not in rn.stderr)
+    for given, top in (("Lena Weiss", "Lena Wei\u00df"), ("Deniz Dell", "Den\u0131z Dell"), ("Maren Dell", "Maren Dell-Lee"), ("\u0645\u064f\u062d\u064e\u0645\u0651\u064e\u062f \u0639\u0644\u064a", "\u0645\u062d\u0645\u062f \u0639\u0644\u064a"), ("\u00c9lodie Dell", "Elodie Dell")):
+        check(f"the build stops on name: {given!r} with #header[{top}]", names(given, top).returncode != 0)
+    r = names("\u0930\u093e\u092e \u0936\u0930\u094d\u092e\u093e", "Maren Dell")
+    check("the message prints a name in another script as it is typed, not in escapes", r.returncode != 0 and "\u0936\u0930\u094d\u092e\u093e" in r.stderr and "\\u{" not in r.stderr)
+    check("a hyphen in one place and a dash in the other stop the build", names("Ann-Lee Dell", "Ann\u2013Lee Dell").returncode != 0)
+    for given, top in (("Maren O'Dell", "Maren O'Dell"), ("Maren Dell", "Maren (Mo) Dell"), ("Maren O'Dell", "Dr. MAREN O'DELL, PhD"), ("Maren O'Dell", '#link("https://example.org")[*Maren* \\ O\'Dell]'),
+                       ("Maren Dell", "Maren~Dell"), ("Lena Wei\u00df", "LENA WEISS"), ("Deniz Dell", "DEN\u0130Z DELL"), ("I\u015f\u0131k Dell", "I\u015eIK DELL"), ("Maren Dell", "Maren#linebreak()Dell"), ("Maren Dell", "Maren#h(1em)Dell"), ("Maren Dell", "Maren Dell,PhD"), ("Maren Dell", "Maren Dell/PhD"), ("Maren de la Dell", "Maren De La Dell"), ("\u5c71\u7530\u592a\u90ce", "\u5c71\u7530\u592a\u90ce\uff62\u3084\u307e\u3060\uff63"), ("\u05d3\u05e0\u05d4 \u05d3\u05dc", "\u202b\u05d3\u05e0\u05d4 \u05d3\u05dc\u202c"), ("\u5c71\u7530\u592a\u90ce", "\u5c71\u7530\u592a\u90ce\u300c\u3084\u307e\u3060\u300d"), ("\u039d\u03af\u03ba\u03bf\u03c2 \u0394\u03b5\u03bb\u03bb\u03ae\u03c2", "\u039d\u0399\u039a\u039f\u03a3 \u0394\u0395\u039b\u039b\u0397\u03a3"), ("\u00c9lodie Dell", "ELODIE DELL"), ("\u738b\u5c0f\u660e", "\u738b\u5c0f\u660e\uff3bWang\uff3d"),
+                       ("\u738b\u5c0f\u660e", "\u738b\u5c0f\u660e\uff08Wang Xiaoming\uff09"), ("\u0645\u062d\u0645\u062f \u0639\u0644\u064a", "\u0645\u062d\u0645\u062f \u0639\u0644\u064a\u060c \u062f\u0643\u062a\u0648\u0631\u0627\u0647"), ("Jose\u0301 Dell", "Jos\u00e9 Dell"), ("Maren Dell", '#image("icons/classic/link.svg", width: 2cm)')):
+        r = names(given, top)
+        check(f"the build takes name: {given!r} with #header[{top}]", r.returncode == 0)
     check("a well-formed chart and level build", typst(project(tmp, "#section[S]\n#shares[A][2][B][1] #level(3.5, of: 5)\n")).returncode == 0)
     r = subprocess.run(["typst", "compile", "--font-path", "fonts", "--ignore-system-fonts", "cv.typ", "x.pdf"], cwd=project(tmp, '#section[A][B]\n'), capture_output=True, text=True)
     check("a wrong #section call is reported at its line in cv.typ", "cv.typ:4" in r.stderr.split("\n")[1] if r.stderr.count("\n") else False)
@@ -167,7 +203,9 @@ def test_example_and_blocks(tmp):
     def under_name(size):  # from the name's foot to the contact line's head, with no headline
         d, _ = built("#section[S]\nx\n", style={"name-size": size}, head="#header[Gary Pyjgq][somewhere]\n")
         out = subprocess.run(["pdftotext", "-bbox", os.path.join(d, "build", "cv.pdf"), "-"], capture_output=True, text=True).stdout
-        box = {w: (float(a), float(b)) for a, b, w in re.findall(r'yMin="([\d.]+)"[^>]*yMax="([\d.]+)">(.*?)</word>', out)}
+        box = {}
+        for a, b, w in re.findall(r'yMin="([\d.]+)"[^>]*yMax="([\d.]+)">(.*?)</word>', out):
+            box.setdefault(w, (float(a), float(b)))  # the first "Gary" is the header's; the footer has one too
         return box["somewhere"][0] - box["Gary"][1]
     check("the pull under a name without a headline follows name-size: a small name stays clear of the contact line", under_name("12pt") > 0 and under_name("40pt") < 10)
 
@@ -274,7 +312,7 @@ def test_right_to_left(tmp):
     he = "#section[ניסיון]\n#entry[מהנדסת תוכנה][חברה][#keep-order[2019 – 2021]]\n- עבודה עם C++.\n#pagebreak()\nעוד\n"
     d, r = built(he, {"lang": '"he"'}, head="#header[דנה לדוגמה][somewhere]\n")
     src = open(os.path.join(d, "cv.typ"), encoding="utf-8").read()  # a Hebrew name: after Latin words the footer's figures keep their order anyway
-    open(os.path.join(d, "cv.typ"), "w", encoding="utf-8").write(src.replace('cv.with(name: "Test Person")', 'cv.with(name: "דנה לדוגמה", kind: "קורות חיים")'))
+    open(os.path.join(d, "cv.typ"), "w", encoding="utf-8").write(src.replace('cv.with(name: "דנה לדוגמה")', 'cv.with(name: "דנה לדוגמה", kind: "קורות חיים")'))
     r = typst(d)
     os.replace(os.path.join(d, "out.pdf"), os.path.join(d, "build", "cv.pdf"))
     w = boxes(d)
@@ -462,7 +500,7 @@ def test_compare_text_words(tmp):
     check("compare_text.py says nothing was compared for two files without text", r.returncode == 2 and "NOTHING WAS COMPARED" in r.stdout and "Same words" not in r.stdout)
     def named(body, name, kind):
         d = project(tmp, "#section[S]\n" + body + "\n")
-        src = open(os.path.join(d, "cv.typ"), encoding="utf-8").read().replace('cv.with(name: "Test Person")', 'cv.with(name: "%s", kind: "%s")' % (name, kind))
+        src = open(os.path.join(d, "cv.typ"), encoding="utf-8").read().replace('cv.with(name: "Test Person")', 'cv.with(name: "%s", kind: "%s")' % (name, kind)).replace("#header[Test Person]", "#header[%s]" % name)
         open(os.path.join(d, "cv.typ"), "w", encoding="utf-8").write(src)
         st = open(os.path.join(d, "style.typ"), encoding="utf-8").read().replace('#let lang = "en"', '#let lang = "ar"') if kind != "CV" else open(os.path.join(d, "style.typ"), encoding="utf-8").read()
         open(os.path.join(d, "style.typ"), "w", encoding="utf-8").write(st)
@@ -721,10 +759,10 @@ def test_compare_text_source(tmp):
     check("compare_text.py lists a hyphen dropped at a line's end inside an address or a figure, and does not join over it",
           back == 0 and len(left) == 3)
     check("a figure that ends a quotation before a full stop is compared without the quote mark", compare_text.trimmed('2020".', False) == "2020" and compare_text.trimmed("x86-64\u201d.", False) == "x86-64" and compare_text.blind('."2020') == compare_text.blind(".\u201d2020"))
-    do, _ = built("#section[Work]\n- Built things\n", style={"footer-name": "false", "page-numbers": "false"})
+    do, _ = built("#section[Work]\n- Built things\n", style={"footer-name": "false", "page-numbers": "false"}, head="Test Person\n\nsomewhere\n\n")  # no #header: the build would refuse another name in it than in cv.with
     dw2 = project(tmp, "#section[Work]\n- Built things\n")
     srcw = open(os.path.join(dw2, "cv.typ"), encoding="utf-8").read()
-    open(os.path.join(dw2, "cv.typ"), "w", encoding="utf-8").write(srcw.replace('name: "Test Person"', 'name: "Tess Parson"'))
+    open(os.path.join(dw2, "cv.typ"), "w", encoding="utf-8").write(srcw.replace('name: "Test Person"', 'name: "Tess Parson"').replace("#header[Test Person][somewhere]\n", "Test Person\n\nsomewhere\n\n"))
     typst(dw2); os.makedirs(os.path.join(dw2, "build")); os.replace(os.path.join(dw2, "out.pdf"), os.path.join(dw2, "build", "cv.pdf"))
     r = words(dw2, do)
     check("compare_text.py says so when the footer's name is not the original's", "hold words the original does not" in r.stdout and "Tess" in r.stdout and "Same words in both" not in r.stdout)

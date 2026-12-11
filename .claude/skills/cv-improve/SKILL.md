@@ -137,7 +137,8 @@ whole entry as it will appear, not a description of it.
   list is in `docs/writing-cv.md`.
 - Leave a `// CONFIRM …` comment above anything still unsure and `// TODO …` where something
   is known to be missing. Remove such a comment only when the owner has settled it.
-- Change `style.typ` only for a layout request. Do not shrink fonts or margins to rescue a
+- Change `style.typ` only for a layout request, or `name-check` when the owner wants another
+  name in the footer than at the top. Do not shrink fonts or margins to rescue a
   page limit without saying so; cutting or tightening text is usually the better trade, and it
   is the owner's call.
 - Build after every change and check the PDF: page count, what the first line of each page is,

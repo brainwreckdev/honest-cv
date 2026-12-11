@@ -325,7 +325,7 @@ def without_footer(text, title):
 def title_strangers(title, original):
     """Words of the rebuilt PDF's Title ("Name — CV") that the original does not hold. They come
     from `cv.with(name: .., kind: ..)`, stand in every page's footer, and nothing else compares
-    them: the footer is taken out before the words are counted.
+    them with the original: the footer is taken out before the words are counted.
 
     A word must be a whole word of the original, accents included ("José" is not "Jose").
     An Arabic word is known by its letters, as the footer is: a PDF gives it with letters

@@ -26,7 +26,7 @@ literally. This table is the one list of them; `AGENTS.md` and the skills point 
 | `= Title`, `/ Term: text` at a line's start | a heading; a term with its description | `\= Title`, `\/ Term: text` |
 | `` `code` `` | code in a typewriter face, the backticks gone | `` \`code\` `` |
 | `#link("…")[site];`, `#level(4, of: 5);` | the semicolon is gone: after a `#` call it only ends the call | `#link("…")[site]\;` |
-| `"quoted"`, `it's` | the quote marks and apostrophe of the CV's language | nothing to do; `\"` and `\'` keep them straight. The name prints as typed in both places it stands (`cv.with(name: …)` and `#header`): for a curly apostrophe type `’` in both |
+| `"quoted"`, `it's` | the quote marks and apostrophe of the CV's language | nothing to do; `\"` and `\'` keep them straight. The name prints as typed in both places it stands (`cv.with(name: …)` and `#header`): for a curly apostrophe type `’` in both; the build stops when a word of the first is not in the second, which may hold more |
 | `*M*achine` (bold inside a word) | an error: unclosed delimiter | `#strong[M]achine` |
 | `https://example.org` typed bare | the address as a link | `#"https://example.org"` for plain text |
 | a paragraph starting with `-`, `+` or `1.` | a list item | escape the first character: `\- text` |
@@ -164,3 +164,4 @@ people change most:
 | `body-links` | Links in the text: plain, coloured, or coloured and underlined |
 | `justify` | Lines filled out to both edges |
 | `page-numbers`, `footer-name` | The page footer |
+| `name-check` | `false` when the name in `cv.with` and the name in `#header` differ on purpose |

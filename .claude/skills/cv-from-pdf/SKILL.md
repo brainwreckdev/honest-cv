@@ -232,7 +232,9 @@ and the cases the rules below only name).
   `kind:` the word the document calls itself, in its own language and in ordinary case
   ("Resume" for a printed "RESUME"), or `""` when it uses none; `lang` in the settings of
   `style.typ` (never `#set text(lang: …)` or `dir:` in `cv.typ`). Besides these, set only
-  `entry-join` and `body-links` (see the reference): every other look setting is named in
+  `entry-join` and `body-links` (see the reference), and `name-check` to `false` when the
+  top prints the name in a form the footer should not repeat (a possessive, another script;
+  say so in the pull request): every other look setting is named in
   the pull request, not changed. For a right-to-left CV read "Right to left" in the reference before typing a
   single date; for any script but Latin, Greek and Cyrillic read "Non-Latin text".
 - Put a short comment at the top of `cv.typ` saying which file it was transcribed from and

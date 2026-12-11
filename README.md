@@ -85,7 +85,8 @@ git clone https://github.com/brainwreckdev/honest-cv my-cv && cd my-cv
    a typed `$` or `~` can change what the CV says with no error. The same page shows every
    building block with an example.
 2. Edit `cv.typ`: replace the example's words with yours. The name stands twice at the top;
-   the first goes into the page footer and the PDF's title.
+   the first goes into the page footer and the PDF's title. The build stops when a word of
+   the first is not in the second (the second may hold more: a title, a second spelling).
 3. Build again and look at the PDF.
 4. Run `tools/start-your-cv.sh` (on Windows, in Git Bash) to make the repository yours. It lists what it will do and
    asks first: it deletes the template's Git history and the files that belong to the
