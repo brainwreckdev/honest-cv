@@ -171,8 +171,8 @@ here in the new folder, not with `--global`. When they are content with it:
 cd WHERE_THE_NEW_FOLDER_GOES/NAME && CV_START_YES=1 tools/start-your-cv.sh
 ```
 
-The script deletes the template's history and its own files, writes a short README and makes
-the first commit on `main`. `CV_START_YES=1` answers its question, which the user answered to you.
+The script deletes the template's history and its own files, writes a short README, moves
+`LICENSE` to `tools/LICENSE-honest-cv` and makes the first commit on `main`. `CV_START_YES=1` answers its question, which the user answered to you.
 
 Every command from here on runs in the new repository: `cd` there first whenever your shell
 may have gone back to where it started (`git rev-parse --show-toplevel` says where you are). If the clone fails, stop there.

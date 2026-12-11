@@ -47,7 +47,8 @@ paid GitHub plan. Nothing else needs it.
 
 1. Delete `.git`, `tests/`, `docs/example.png`, `docs/repository.md`, `CONTRIBUTING.md`,
    `tools/start-your-cv.sh` and `.claude-plugin/`.
-2. Replace `README.md` with a line about your CV.
+2. Replace `README.md` with a line about your CV, and move `LICENSE` to `tools/LICENSE-honest-cv`:
+   it covers the template's code, not the words of your CV.
 3. `git init -b main`, then `git add -A`.
 4. On Windows only: `git update-index --chmod=+x build.sh compare/pr-preview.sh compare/standalone.py tools/setup-github.sh`,
    or the scripts will not start on other computers.

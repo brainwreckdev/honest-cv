@@ -91,8 +91,8 @@ git clone https://github.com/brainwreckdev/honest-cv my-cv && cd my-cv
 4. Run `tools/start-your-cv.sh` (on Windows, in Git Bash) to make the repository yours. It lists what it will do and
    asks first: it deletes the template's Git history and the files that belong to the
    template only (its tests, its guide, this script), replaces this README with a short one,
-   and makes one first commit. The `LICENSE` file becomes `LICENSE-honest-cv`: it covers the
-   template's code, not the words of your CV. Build once more, so the PDF records your own commit, then push to a
+   and makes one first commit. The `LICENSE` file moves to `tools/LICENSE-honest-cv`: it covers
+   the template's code, not the words of your CV. Build once more, so the PDF records your own commit, then push to a
    **private** repository of your own.
 
 The look is a block of settings at the top of `style.typ`, each with a comment: colours, font,
