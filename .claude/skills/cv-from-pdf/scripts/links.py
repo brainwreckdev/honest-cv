@@ -4,7 +4,7 @@
     links.py ORIGINAL.pdf
 
 Text extraction drops link targets, so a CV whose "Google Scholar", "[PDF]" or "LinkedIn"
-is a link would lose every address without this. Prints one line per link, in reading order:
+is a link would lose every address without this. Prints one line per link, from the top of each page down:
 
     page 1   "LinkedIn"  ->  https://www.linkedin.com/in/example
 
@@ -121,31 +121,33 @@ def link_areas(pdf):
         if b"/ObjStm" in body and stream and first and count:
             try:
                 packed = zlib.decompressobj().decompress(stream.group(1))
-            except zlib.error:
-                continue
-            start, head = int(first.group(1)), packed[:int(first.group(1))].split()[:2 * int(count.group(1))]
-            for number, at, end in zip(head[::2], head[1::2], head[3::2] + [len(packed) - start]):
-                objs[int(number)] = packed[start + int(at):start + int(end)]
-    number = rb"\s*([-+\d.]+)"
+                start, head = int(first.group(1)), packed[:int(first.group(1))].split()[:2 * int(count.group(1))]
+                for number, at, end in zip(head[::2], head[1::2], head[3::2] + [len(packed) - start]):
+                    objs.setdefault(int(number), packed[start + int(at):start + int(end)])  # an object written out again later stands on its own
+            except (zlib.error, ValueError):
+                return None  # packed in a way this does not unpack
+    number, four = rb"\s*([-+\d.]+)", lambda m: [float(x) for x in m.groups()]
+    numbers = rb"\[" + number * 4 + rb"\s*\]"  # four plain numbers: one kept in an object of its own is not read
     refs = lambda text: [int(x) for x in re.findall(rb"(\d+)\s+\d+\s+R", text)]
     found, pages = [], []
 
-    def walk(at, box, above):  # the tree of pages, in page order; a page's box may stand on a node above it
+    def walk(at, box, turned, above):  # the tree of pages, in page order; a page's box or turn may stand on a node above it
         body = objs.get(at, b"")
-        for name in (rb"/MediaBox", rb"/CropBox"):  # the second where a page has both; either may stand in an object of its own
-            held = re.search(name + rb"\s+(\d+)\s+\d+\s+R", body)
-            own = re.search(rb"\[" + number * 4, objs.get(int(held.group(1)), b"")) if held else re.search(name + rb"\s*\[" + number * 4, body)
-            box = [float(x) for x in own.groups()] if own else box
+        held = re.search(rb"/MediaBox\s+(\d+)\s+\d+\s+R", body)  # the box pdftotext counts from; it may be an object of its own
+        own = re.search(numbers, objs.get(int(held.group(1)), b"")) if held else re.search(rb"/MediaBox\s*" + numbers, body)
+        box = four(own) if own else None if held or b"/MediaBox" in body else box
+        turn = re.search(rb"/Rotate\s+([-+]?\d+)", body)
+        turned = int(turn.group(1)) % 360 != 0 if turn else turned
         kids = re.search(rb"/Kids\s*\[(.*?)\]", body, re.S)
         if kids and at not in above:
             for kid in refs(kids.group(1)):
-                walk(kid, box, above + [at])
+                walk(kid, box, turned, above + [at])
         elif body:
-            pages.append((body, box))
+            pages.append((body, None if turned else box))
 
     top = re.search(rb"/Pages\s+(\d+)\s+\d+\s+R", next((b for b in objs.values() if re.search(rb"/Type\s*/Catalog\b", b)), b""))
     if top:
-        walk(int(top.group(1)), None, [])
+        walk(int(top.group(1)), None, False, [])
     for page, (body, box) in enumerate(pages, 1):
         held = re.search(rb"/Annots\s+(\d+)\s+\d+\s+R", body)
         inline = re.search(rb"/Annots\s*\[(.*?)\]", body, re.S)
@@ -154,13 +156,13 @@ def link_areas(pdf):
             if not re.search(rb"/Subtype\s*/Link\b", link):
                 continue
             action = re.search(rb"/A\s+(\d+)\s+\d+\s+R", link)
-            rect, address_ = re.search(rb"/Rect\s*\[" + number * 4, link), uris(objs.get(int(action.group(1)), b"") if action else link)
+            rect, address_ = re.search(rb"/Rect\s*" + numbers, link), uris(objs.get(int(action.group(1)), b"") if action else link)
             if not address_:
                 continue  # a jump inside the document
-            if not rect or not box or re.search(rb"/Rotate\s+[1-9]", body):
+            if not rect or not box:
                 return None
-            x0, y0, x1, y1 = (float(x) for x in rect.groups())
-            found.append((page, (min(x0, x1) - box[0], box[3] - max(y0, y1), max(x0, x1) - box[0], box[3] - min(y0, y1)), text_of(address_[0])))
+            (x0, y0, x1, y1), left, top = four(rect), min(box[0], box[2]), max(box[1], box[3])
+            found.append((page, (min(x0, x1) - left, top - max(y0, y1), max(x0, x1) - left, top - min(y0, y1)), text_of(address_[0])))
     return found
 
 
@@ -196,7 +198,7 @@ def by_area(pdf, rest, stored):
 
     def on_a_line(a, b):
         (l1, t1, r1, b1), (l2, t2, r2, b2) = a[1], b[1]
-        return a[2] == b[2] and a[0] == b[0] and min(b1, b2) - max(t1, t2) > min(b1 - t1, b2 - t2) / 2 and min(r1, r2) - max(l1, l2) > -1
+        return a[2] == b[2] and a[0] == b[0] and min(b1, b2) - max(t1, t2) > min(b1 - t1, b2 - t2) / 2 and min(r1, r2) - max(l1, l2) > -0.1
 
     def wraps(a, b):
         up, low = sorted((a, b), key=lambda x: x[1][1])
@@ -204,15 +206,20 @@ def by_area(pdf, rest, stored):
         height = min(b1 - t1, b2 - t2)
         if a[2] != b[2] or a[0] != b[0] or not up[3] or not low[3] or not -height < b1 - t2 <= height / 2:
             return False
-        after = lambda box, side: read(a[0], (box[2] + 1, box[1], box[2] + 2 * height, box[3]) if side > 0 else (box[0] - 2 * height, box[1], box[0] - 1, box[3]))
-        side = -1 if re.search("[\u0590-\u08ff\ufb1d-\ufefc]", up[3] + low[3]) else 1  # right-to-left text ends a line on the left
-        return not (after(up[1], side) or after(low[1], -side))
+        # A word that follows on the line stands a space away; the next column of the page stands further.
+        after = lambda box, side: read(a[0], (box[2] + 1, box[1], box[2] + height / 3, box[3]) if side > 0 else (box[0] - height / 3, box[1], box[0] - 1, box[3]))
+        row = up[3] + low[3] + read(a[0], (0, t1, 5000, b1))  # right-to-left text ends a line on the left: by the letters of the whole line
+        side = -1 if re.search("[\u0590-\u08ff\ufb1d-\ufefc]", row) else 1
+        # Not from an icon's link that has the address's text link after it on its own line.
+        further = any(x is not up and x[0] == up[0] and x[2] == up[2] and min(b1, x[1][3]) > max(t1, x[1][1]) and (x[1][0] - l1) * side > 0 for x in lines)
+        return not (further or after(up[1], side) or after(low[1], -side))
 
     lines = []
     for group in joined(areas, on_a_line):
         box = (min(a[1][0] for a in group), min(a[1][1] for a in group), max(a[1][2] for a in group), max(a[1][3] for a in group))
-        inner = (box[0] + 1, box[1] + 1, box[2] - 1, box[3] - 1) if box[2] - box[0] > 3 and box[3] - box[1] > 3 else box
-        lines.append((group[0][0], box, group[0][2], read(group[0][0], inner)))  # a point in: the stop beside a link is not its text
+        # A point in: the stop beside a link, or a letter of the next line, is not its text. Not for a low or narrow area, which would lose its own.
+        inner = tuple(x + d if box[at + 2] - box[at] >= 12 else x for x, d, at in zip(box, (1, 1, -1, -1), (0, 1, 0, 1)))
+        lines.append((group[0][0], box, group[0][2], read(group[0][0], inner)))
     links = []
     for group in joined(lines, wraps):
         group.sort(key=lambda x: x[1][1])
@@ -343,7 +350,7 @@ def main():
         if 0 < shown[(page, u)] and max(listed_here, text_lines + more) < times:
             print(f"page {page}   (this page has {times} link areas to this address, {listed_here} listed: one link in pieces (bold in part, wrapped), "
                   f"or more links to it, such as an icon's: look at the page)  ->  {u}")
-    if placed is None and counted:
+    if placed is None and found:
         print("NOTE: where each link lies on the page could not be read from this file, so the lines above go by the text Poppler gives "
               "each link: a line can hold a word that stands beside the link, and one link can come as two lines. Check them against the page.")
     if not found and not text_found:
@@ -358,7 +365,7 @@ def main():
     if every and not stored:
         print("NOTE: the addresses could not be read from the file's own bytes (it is encrypted or packed in a way this does not unpack), "
               "so the list above is Poppler's: an address it shows starting \"http://www.\" may be stored without \"http://\".")
-    odd = sorted({u.split(":")[0].lower() for u in {t for _, t in seen} | {t for _, t in rest} if re.match(r"[A-Za-z][\w+.-]*:", u)} - {"http", "https", "mailto", "tel"})
+    odd = sorted({u.split(":")[0].lower() for u in every if re.match(r"[A-Za-z][\w+.-]*:", u)} - {"http", "https", "mailto", "tel"})
     if odd:
         print("NOTE: a link here opens something other than a web page, a mail or a phone number (" + ", ".join(o + ":" for o in odd) + "). Do not make it a link in cv.typ: write its text only, and tell the owner.")
     print(f"{found} link(s)." if found else "No links: every address in this PDF is plain text. Link only what the template links by "
