@@ -978,6 +978,14 @@ def test_links(tmp):
     check("links.py lists a link on another page beside a wrapped link to the same address", "page 2" in r.stdout and "2 link(s)" in r.stdout)
     ls = lambda body: subprocess.run([sys.executable, os.path.join(SCRIPTS, "links.py"), en(body)], capture_output=True, text=True).stdout
     icon = '#link("https://example.org/x")[#box(image("icons/classic/link.svg", width: 12pt))]'
+    out = ls('#set text(dir: rtl, lang: "he")\n\u05d0\u05ea\u05e8: #link("https://example.org/x")[example.org/profile] \u05d5\u05d2\u05dd #link("https://example.org/y")[\u05d3\u05e3 \u05d4\u05d1\u05d9\u05ea]')
+    check("links.py does not list the space of a link in right-to-left text as an icon's link", "no text" not in out and "2 link(s)." in out and "example.org/profile" in out)
+    out = ls('#set text(dir: rtl, lang: "ar")\n\u0627\u0644\u0645\u0648\u0642\u0639: #link("https://example.org/x")[example.org/profile]\n\n\u0627\u0644\u0628\u0631\u064a\u062f: #link("mailto:a@example.org")[a\\@example.org]')
+    check("... nor the colon beside it as a link", '":"' not in out and "2 link(s)." in out and "a@example.org" in out)
+    out = ls('#set text(dir: rtl, lang: "he")\n\u05d0\u05ea\u05e8: #link("https://example.org/x")[\u2197] \u05d5\u05d2\u05dd')
+    check("... and keeps a link that stands on a sign, and the line without text beside it: either can be the link", '"\u2197"' in out and "no text" in out and '":"' not in out)
+    out = ls('#set text(dir: rtl, lang: "he")\n\u05d0\u05ea\u05e8: #link("https://example.org/x")[example.org/profile] \u05d5\u05d2\u05dd #link("https://example.org/x")[\\#] \u05d5\u05d2\u05dd')
+    check("... also beside a worded link to the same address", '"#"' in out and "example.org/profile" in out and "no text" in out and '":"' not in out)
     out = ls('Start ' + icon + ' #link("https://example.org/x")[*Google* _Scholar_] end.')
     check("links.py says so when the file has more link areas to an address than it lists: an icon's link beside a link in pieces", "4 link areas" in out and "1 listed" in out and "icon" in out and "1 link(s)." in out)
     out = ls('Start ' + icon + ' #link("https://example.org/x")[Scholar] end. #link("https://example.org/y")[Other]')
