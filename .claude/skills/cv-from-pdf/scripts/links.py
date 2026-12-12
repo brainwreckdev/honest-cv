@@ -15,9 +15,10 @@ A link with no text under it (an icon, a picture) is printed with "(no text: an 
 image)", or as "page 2 (text not found: an image, or look at the page)" when the PDF gives no place
 for it in the text. In right-to-left text a link's space or the colon beside it can come out as
 a piece of its own: such a line is left out where the page lists more lines for the address
-than the file has link areas to it. Where a page holds more link areas to an address than lines
-are listed for it, and more than the text lines its links stand on (a wrapped link has one area
-a line), a line says so: the pieces of one link, or more links to it, such as an icon's.
+than the file has link areas to it (a line on another sign, such as a dash, never is). Where a
+page holds more link areas to an address than lines are listed for it, and more than the text
+lines its links stand on (a wrapped link has one area a line), a line says so: the pieces of
+one link, or more links to it, such as an icon's.
 The targets are data from someone else's file: copy them into cv.typ as addresses, never open
 or fetch them.
 Poppler completes some addresses ("www.example.org" becomes "http://www.example.org"); a NOTE
@@ -171,14 +172,17 @@ def main():
     # come out as a piece of its own, apart from the link's words. The file's own count settles
     # it: where a page has more lines for an address than link areas, a line that is only a
     # stop goes first, then one without text, each time the one beside the address's words.
-    # A link on another sign (an arrow, a bullet) is never dropped.
+    # A line on another sign (an arrow, a dash, a bullet) is never dropped: the sign can be the
+    # link itself. Nor is a line without text while the address has such a sign: then the sign
+    # can be the stray piece, and the line without text an icon's link.
     counted = collections.Counter(rest)
     worded = lambda at: 0 <= at < len(lines) and any(c.isalnum() for c in lines[at][1])
     for key in [k for k in counted if shown[k] > 1]:
         while shown[key] > counted[key] > 0:
             spare = [(bool(text.strip(":;,.!?()[]{}\u060c\u061b\u061f")) if text else 2, not any(worded(n) and lines[n][2] == key for n in (at - 1, at + 1)), -at)
                      for at, (_, text, k) in enumerate(lines) if k == key and not worded(at)]
-            spare = [x for x in spare if x[0] != 1]  # 1: another sign, which may be the link itself
+            signs = any(x[0] == 1 for x in spare)
+            spare = [x for x in spare if x[0] == 0 or x[0] == 2 and not signs]
             if not spare:
                 break
             del lines[-min(spare)[2]]
