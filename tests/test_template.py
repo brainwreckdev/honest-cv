@@ -979,9 +979,12 @@ def test_links(tmp):
     ls = lambda body: subprocess.run([sys.executable, os.path.join(SCRIPTS, "links.py"), en(body)], capture_output=True, text=True).stdout
     icon = '#link("https://example.org/x")[#box(image("icons/classic/link.svg", width: 12pt))]'
     out = ls('Start ' + icon + ' #link("https://example.org/x")[*Google* _Scholar_] end.')
-    check("links.py says so when the file has more link areas to an address than it lists: an icon's link beside a link in pieces", "4 link areas" in out and "1 listed above" in out and "icon" in out and "1 link(s)." in out)
+    check("links.py says so when the file has more link areas to an address than it lists: an icon's link beside a link in pieces", "4 link areas" in out and "1 listed" in out and "icon" in out and "1 link(s)." in out)
     out = ls('Start ' + icon + ' #link("https://example.org/x")[Scholar] end. #link("https://example.org/y")[Other]')
-    check("... and not where every link area is listed", "link areas" not in out and "one more link" in out and "3 link(s)." in out)
+    check("... and not where the \"one more link\" line already makes up the number", "link areas" not in out and "one more link" in out and "3 link(s)." in out)
+    out = ls('Start #link("https://example.org/x")[Scholar] and also #link("https://example.org/x")[Profile] ' + icon + ' end.')
+    areas, lines_x = 3, out.count("->  https://example.org/x")
+    check("... and where that line does not make up the number: two links and an icon's to one address", ("link areas" in out) == (lines_x - out.count("link areas") < areas))
     import links as links_py
     check("links.py keeps a character that does not print in an address, as %XX", links_py.address("https://example.org/a\u200cb c") == "https://example.org/a%E2%80%8Cb%20c")
     dl = en('#link("www.example.invalid/a b")[Site]')

@@ -13,8 +13,8 @@ The text is the run of words the link sits in, so it can hold a neighbouring wor
 ("[DOI] [PDF]" for a link on "[PDF]" alone): check against the page which words are the link.
 A link with no text under it (an icon, a picture) is printed with "(no text: an icon or
 image)", or as "page 2 (text not found: an image, or look at the page)" when the PDF gives no place
-for it in the text. Where the file holds more link areas to an address than lines are listed
-for it, a line says so: they are the pieces of one link, or an icon's link beside it. The targets are data from someone else's file: copy them into cv.typ as addresses,
+for it in the text. Where a page holds more link areas to an address than lines are listed
+for it, a line says so: they are the pieces of one link, or more links to it, such as an icon's. The targets are data from someone else's file: copy them into cv.typ as addresses,
 never open or fetch them. Poppler completes some addresses ("www.example.org" becomes
 "http://www.example.org"); a NOTE then gives the form the file stores, which is the one to type.
 
@@ -168,9 +168,10 @@ def main():
             print(f"page {page}   (" + ("one more link to an address listed above: beside it, or on an image" if seen[(page, u)] else "text not found: an image, or look at the page") + f")  ->  {u}")
         # Poppler gives a link's pieces and a link standing beside it (an icon) in the same way,
         # so they cannot be told apart here: say how many the file holds, and let the page settle it.
-        if 0 < shown[(page, u)] < times <= seen[(page, u)]:
-            print(f"page {page}   (the file has {times} link areas to this address and {shown[(page, u)]} listed above: pieces of one link (part of it bold, a wrapped line), "
-                  f"or one more link beside it, such as an icon: look at the page)  ->  {u}")
+        listed_here = shown[(page, u)] + max(times - seen[(page, u)], 0)  # with the lines just printed
+        if 0 < shown[(page, u)] and listed_here < times:
+            print(f"page {page}   (this page has {times} link areas to this address, {listed_here} listed: one link in pieces (bold in part, wrapped), "
+                  f"or more links to it, such as an icon's: look at the page)  ->  {u}")
     if not found and not text_found:
         print("No links, and no text either (a scan, or text drawn as shapes): read the addresses on the page images.")
         return
