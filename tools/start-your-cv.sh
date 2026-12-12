@@ -5,7 +5,7 @@
 #
 # It lists what it will do and asks first (CV_START_YES=1 skips the question, for scripts).
 # What it does: deletes the template's Git history and the files that belong to the template
-# only, writes a short README of your own, and makes one first commit on `main`. Your edits to
+# only, writes a short README of your own, moves LICENSE to tools/LICENSE-honest-cv, and makes one first commit on `main`. Your edits to
 # cv.typ and style.typ are kept. It adds no remote and pushes nothing.
 # On Windows, run it in Git Bash, which comes with Git.
 set -eu
@@ -48,6 +48,7 @@ echo "This will, in $(pwd):"
 echo "  - delete this folder's Git history ($commits commit(s); the last one: $last), with its remotes and branches"
 echo "  - delete tests/, docs/example.png, docs/repository.md, CONTRIBUTING.md, .claude-plugin/ and this script (they belong to the template)"
 echo "  - replace README.md with a short one for your CV"
+[ ! -f LICENSE ] || echo "  - move LICENSE to tools/LICENSE-honest-cv: it is the template's licence, not your CV's"
 echo "  - start a new repository on the branch main and commit everything else as \"My CV\""
 echo "The commit will carry this name and address: $who"
 echo "A personal address stays in the history for good; use your host's no-reply address if the repository may ever be public."
@@ -68,6 +69,12 @@ A CV kept as source, made from the honest-cv template.
 - `cv.typ` holds the words, `style.typ` the look. `docs/writing-cv.md` shows how to write them.
 - `AGENTS.md` holds the rules for an AI assistant working on this CV.
 README
+# The licence stays with the template's code, in a place where it does not claim the CV:
+# a host reads any top-level LICENSE, and LICENSE-something too, as the whole repository's.
+if [ -f LICENSE ]; then
+  mv -f LICENSE tools/LICENSE-honest-cv
+  echo '- `tools/LICENSE-honest-cv` is the licence of the honest-cv template, which this repository was made from. It does not cover the words of this CV. Keep the file.' >> README.md
+fi
 rm -f tools/start-your-cv.sh
 git init -q -b main 2>/dev/null || { git init -q && git symbolic-ref HEAD refs/heads/main; }
 [ -z "$name" ] || git config user.name "$name"

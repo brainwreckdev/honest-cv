@@ -1109,6 +1109,9 @@ def test_start_your_cv(tmp):
           and not any(f.startswith(("tests/", ".claude-plugin/")) or f in ("docs/example.png", "docs/repository.md", "CONTRIBUTING.md", "tools/start-your-cv.sh") for f in left)
           and {"cv.typ", "style.typ", "AGENTS.md", "docs/writing-cv.md", ".claude/skills/cv-from-pdf/SKILL.md", ".agents/skills"} <= left
           and "my own edit" in gi("show", "HEAD:cv.typ").stdout and "honest-cv template" in gi("show", "HEAD:README.md").stdout and gi("-c", "core.fileMode=false", "status", "--short").stdout == "")  # the bit was taken off the files above
+    check("start-your-cv.sh moves the template's licence out of the top level, and the new README says what it covers",
+          not any(f.upper().startswith(("LICENSE", "LICENCE", "COPYING")) for f in left) and "MIT License" in gi("show", "HEAD:tools/LICENSE-honest-cv").stdout
+          and "`tools/LICENSE-honest-cv` is the licence of the honest-cv template" in gi("show", "HEAD:README.md").stdout and "It does not cover the words of this CV" in gi("show", "HEAD:README.md").stdout and "move LICENSE" in r.stdout)
     check("... with the scripts marked executable in the commit", all(gi("ls-files", "-s", f).stdout.startswith("100755") for f in ("build.sh", "compare/pr-preview.sh", "compare/standalone.py", "tools/setup-github.sh")))
     r = subprocess.run(["sh", "build.sh"], cwd=own, capture_output=True, text=True)
     check("... and the CV still builds there", r.returncode == 0 and os.path.exists(os.path.join(own, "build", "cv.pdf")))
