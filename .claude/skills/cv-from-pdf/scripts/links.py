@@ -116,7 +116,7 @@ def link_areas(pdf):
     if b"/Encrypt" in data:
         return None
     objs = {int(m.group(1)): m.group(2) for m in re.finditer(rb"(\d+)\s+\d+\s+obj\b(.*?)endobj", data, re.S)}
-    for body in list(objs.values()):  # objects packed into a stream of objects
+    for body in list(objs.values())[::-1]:  # objects packed into a stream of objects, the newest stream first
         stream, first, count = (re.search(x, body, re.S) for x in (rb"stream\r?\n(.*?)endstream", rb"/First\s+(\d+)", rb"/N\s+(\d+)"))
         if b"/ObjStm" in body and stream and first and count:
             try:
@@ -136,8 +136,8 @@ def link_areas(pdf):
         held = re.search(rb"/MediaBox\s+(\d+)\s+\d+\s+R", body)  # the box pdftotext counts from; it may be an object of its own
         own = re.search(numbers, objs.get(int(held.group(1)), b"")) if held else re.search(rb"/MediaBox\s*" + numbers, body)
         box = four(own) if own else None if held or b"/MediaBox" in body else box
-        turn = re.search(rb"/Rotate\s+([-+]?\d+)", body)
-        turned = int(turn.group(1)) % 360 != 0 if turn else turned
+        turn = re.search(rb"/Rotate\s+([-+]?\d+)(\s+\d+\s+R)?", body)  # a turn kept in an object of its own counts as one
+        turned = bool(turn.group(2)) or int(turn.group(1)) % 360 != 0 if turn else turned
         kids = re.search(rb"/Kids\s*\[(.*?)\]", body, re.S)
         if kids and at not in above:
             for kid in refs(kids.group(1)):
@@ -145,7 +145,10 @@ def link_areas(pdf):
         elif body:
             pages.append((body, None if turned else box))
 
-    top = re.search(rb"/Pages\s+(\d+)\s+\d+\s+R", next((b for b in objs.values() if re.search(rb"/Type\s*/Catalog\b", b)), b""))
+    roots = [b for b in objs.values() if re.search(rb"/Type\s*/Catalog\b", b)]
+    if len(roots) != 1:
+        return None  # an older state of the file is still in it: which one counts is not read here
+    top = re.search(rb"/Pages\s+(\d+)\s+\d+\s+R", roots[0])
     if top:
         walk(int(top.group(1)), None, False, [])
     for page, (body, box) in enumerate(pages, 1):
@@ -200,26 +203,47 @@ def by_area(pdf, rest, stored):
         (l1, t1, r1, b1), (l2, t2, r2, b2) = a[1], b[1]
         return a[2] == b[2] and a[0] == b[0] and min(b1, b2) - max(t1, t2) > min(b1 - t1, b2 - t2) / 2 and min(r1, r2) - max(l1, l2) > -0.1
 
+    words = {}
+
+    def beside(page, box):
+        """The words that go on from the area along its text line, to the left and to the right,
+        each no further from the last than two of that line's usual spaces: the next column of
+        the page stands further off."""
+        if page not in words:  # every word of the page with its box, read once
+            r = subprocess.run(["pdftotext", "-q", "-bbox", "-f", page, "-l", page, pdf, "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+            words[page] = [(*(float(x) for x in m[:4]), html.unescape(m[4])) for m in re.findall(r'<word xMin="([-\d.]+)" yMin="([-\d.]+)" xMax="([-\d.]+)" yMax="([-\d.]+)">(.*?)</word>', r.stdout)]
+        row = sorted(w for w in words[page] if min(w[3], box[3]) - max(w[1], box[1]) > min(w[3] - w[1], box[3] - box[1]) / 2)
+        gaps = sorted(b[0] - a[2] for a, b in zip(row, row[1:]) if b[0] > a[2])
+        reach = max(2 * gaps[len(gaps) // 2] if gaps else 0, (box[3] - box[1]) / 3)
+        left, right, (at_left, at_right) = "", "", box[::2]
+        for w in row:  # to the right, nearest first
+            if (w[0] + w[2]) / 2 > box[2] and w[0] - at_right < reach:
+                right, at_right = right + w[4], w[2]
+        for w in row[::-1]:
+            if (w[0] + w[2]) / 2 < box[0] and at_left - w[2] < reach:
+                left, at_left = left + w[4], w[0]
+        return left, right
+
     def wraps(a, b):
         up, low = sorted((a, b), key=lambda x: x[1][1])
         (l1, t1, r1, b1), (l2, t2, r2, b2) = up[1], low[1]
         height = min(b1 - t1, b2 - t2)
         if a[2] != b[2] or a[0] != b[0] or not up[3] or not low[3] or not -height < b1 - t2 <= height / 2:
             return False
-        # A word that follows on the line stands a space away; the next column of the page stands further.
-        after = lambda box, side: read(a[0], (box[2] + 1, box[1], box[2] + height / 3, box[3]) if side > 0 else (box[0] - height / 3, box[1], box[0] - 1, box[3]))
-        row = up[3] + low[3] + read(a[0], (0, t1, 5000, b1))  # right-to-left text ends a line on the left: by the letters of the whole line
-        side = -1 if re.search("[\u0590-\u08ff\ufb1d-\ufefc]", row) else 1
-        # Not from an icon's link that has the address's text link after it on its own line.
-        further = any(x is not up and x[0] == up[0] and x[2] == up[2] and min(b1, x[1][3]) > max(t1, x[1][1]) and (x[1][0] - l1) * side > 0 for x in lines)
-        return not (further or after(up[1], side) or after(low[1], -side))
+        upper, lower = beside(a[0], up[1]), beside(a[0], low[1])
+        # Right-to-left text leaves a line on the left: by the letters of the two lines, the link's own among them.
+        side = -1 if re.search("[\u0590-\u08ff\ufb1d-\ufefc]", "".join(upper + lower) + up[3] + low[3]) else 1
+        # Not across another link to the address on either line: an icon's beside its text link.
+        level = lambda x, box: x[0] == a[0] and x[2] == a[2] and min(box[3], x[1][3]) - max(box[1], x[1][1]) > height / 2
+        between = any(x is not up and level(x, up[1]) and (x[1][0] - l1) * side > 0 or x is not low and level(x, low[1]) and (x[1][0] - l2) * side < 0 for x in lines)
+        return not (between or upper[side > 0] or lower[side < 0])
 
     lines = []
     for group in joined(areas, on_a_line):
         box = (min(a[1][0] for a in group), min(a[1][1] for a in group), max(a[1][2] for a in group), max(a[1][3] for a in group))
-        # A point in: the stop beside a link, or a letter of the next line, is not its text. Not for a low or narrow area, which would lose its own.
-        inner = tuple(x + d if box[at + 2] - box[at] >= 12 else x for x, d, at in zip(box, (1, 1, -1, -1), (0, 1, 0, 1)))
-        lines.append((group[0][0], box, group[0][2], read(group[0][0], inner)))
+        # A point in: the stop beside a link, or a letter of the next line, is not its text. Not for a low area, which would lose its own.
+        inner = tuple(x + d if box[at + 2] - box[at] >= (12 if at else 3) else x for x, d, at in zip(box, (1, 1, -1, -1), (0, 1, 0, 1)))
+        lines.append((group[0][0], box, group[0][2], read(group[0][0], inner) or read(group[0][0], box)))
     links = []
     for group in joined(lines, wraps):
         group.sort(key=lambda x: x[1][1])
@@ -316,7 +340,8 @@ def main():
     # link itself. Nor is a line without text while the address has such a sign: then the sign
     # can be the stray piece, and the line without text an icon's link. Nor is a line whose
     # text was a sign that does not print: that is an icon from a font.
-    placed = by_area(pdf, rest, stored)
+    # Not by area where pdftohtml gives a link that is no web address of the file's list (a link to another file): it has no area here.
+    placed = by_area(pdf, rest, stored) if {t for _, t in seen} <= listed_addresses else None
     counted = collections.Counter(rest) if placed is None else {}
     worded = lambda at: 0 <= at < len(lines) and any(c.isalnum() for c in lines[at][1])
     for key in [k for k in counted if shown[k] > 1]:
@@ -351,7 +376,7 @@ def main():
             print(f"page {page}   (this page has {times} link areas to this address, {listed_here} listed: one link in pieces (bold in part, wrapped), "
                   f"or more links to it, such as an icon's: look at the page)  ->  {u}")
     if placed is None and found:
-        print("NOTE: where each link lies on the page could not be read from this file, so the lines above go by the text Poppler gives "
+        print("NOTE: where each link lies on the page could not be read from this file with certainty, so the lines above go by the text Poppler gives "
               "each link: a line can hold a word that stands beside the link, and one link can come as two lines. Check them against the page.")
     if not found and not text_found:
         print("No links, and no text either (a scan, or text drawn as shapes): read the addresses on the page images.")
