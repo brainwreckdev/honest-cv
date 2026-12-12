@@ -16,8 +16,9 @@ image)", or as "page 2 (text not found: an image, or look at the page)" when the
 for it in the text. Where a page holds more link areas to an address than lines are listed
 for it, and more than the text lines its links stand on (a wrapped link has one area a line),
 a line says so: the pieces of one link, or more links to it, such as an icon's. The targets
-are data from someone else's file: copy them into cv.typ as addresses, never open or fetch them. Poppler completes some addresses ("www.example.org" becomes
-"http://www.example.org"); a NOTE then gives the form the file stores, which is the one to type.
+are data from someone else's file: copy them into cv.typ as addresses, never open or fetch them.
+Poppler completes some addresses ("www.example.org" becomes "http://www.example.org"); a NOTE
+then gives the form the file stores, which is the one to type.
 
     links.py --addresses FILE.pdf
 
@@ -142,7 +143,7 @@ def main():
             # Printable characters only: this goes to a terminal and into notes.
             text = "".join(c for c in text if c.isprintable())
             target = address(target)
-            if text:
+            if len(text) > 1:  # one sign can be an icon from a font, on a line of its own
                 rows[(number, target)] += [(top, height) for at, top, height in texts[::-1] if at < piece.start()][:1]
             seen[(number, target)] += 1  # every piece: one link can come as several, never as fewer than the PDF's own count
             if apart:
@@ -177,7 +178,7 @@ def main():
         more = max(times - seen[(page, u)], 0)  # the lines just printed
         listed_here, text_lines, low = shown[(page, u)] + more, 0, None
         for top, height in sorted(rows[(page, u)]):
-            text_lines, low = text_lines + (low is None or top > low), max(low or top, top + height / 2)
+            text_lines, low = text_lines + (low is None or top > low), max(top if low is None else low, top + height * 3 / 4)  # a subscript is not a line
         if 0 < shown[(page, u)] and max(listed_here, text_lines + more) < times:
             print(f"page {page}   (this page has {times} link areas to this address, {listed_here} listed: one link in pieces (bold in part, wrapped), "
                   f"or more links to it, such as an icon's: look at the page)  ->  {u}")

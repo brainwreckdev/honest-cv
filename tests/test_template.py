@@ -990,7 +990,7 @@ def test_links(tmp):
     out = ls('Start #link("https://example.org/x")[' + long + '] end.')
     check("... and not for a link that only wraps over two lines", "link areas" not in out and "1 link(s)." in out)
     out = ls('Start ' + icon + ' #link("https://example.org/x")[*bold* ' + long + '] end.')
-    check("... but for an icon's link beside a link that wraps and is bold in part", "link areas" in out)
+    check("... but still for a link that wraps and is bold in part, an icon's link beside it", "link areas" in out)
     import links as links_py
     check("links.py keeps a character that does not print in an address, as %XX", links_py.address("https://example.org/a\u200cb c") == "https://example.org/a%E2%80%8Cb%20c")
     dl = en('#link("www.example.invalid/a b")[Site]')
