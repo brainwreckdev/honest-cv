@@ -985,7 +985,7 @@ def test_links(tmp):
     out = ls('#set text(dir: rtl, lang: "he")\n\u05d0\u05ea\u05e8: #link("https://example.org/x")[\u2197] \u05d5\u05d2\u05dd')
     check("... and keeps a link that stands on a sign, and the line without text beside it: either can be the link", '"\u2197"' in out and "no text" in out and '":"' not in out)
     out = ls('#set text(dir: rtl, lang: "he")\n\u05d0\u05ea\u05e8: #link("https://example.org/x")[example.org/profile] \u05d5\u05d2\u05dd #link("https://example.org/x")[\\#] \u05d5\u05d2\u05dd')
-    check("... also beside a worded link to the same address", '"#"' in out and "example.org/profile" in out and '":"' not in out)
+    check("... also beside a worded link to the same address", '"#"' in out and "example.org/profile" in out and "no text" in out and '":"' not in out)
     out = ls('Start ' + icon + ' #link("https://example.org/x")[*Google* _Scholar_] end.')
     check("links.py says so when the file has more link areas to an address than it lists: an icon's link beside a link in pieces", "4 link areas" in out and "1 listed" in out and "icon" in out and "1 link(s)." in out)
     out = ls('Start ' + icon + ' #link("https://example.org/x")[Scholar] end. #link("https://example.org/y")[Other]')

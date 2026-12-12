@@ -14,7 +14,7 @@ The text is the run of words the link sits in, so it can hold a neighbouring wor
 A link with no text under it (an icon, a picture) is printed with "(no text: an icon or
 image)", or as "page 2 (text not found: an image, or look at the page)" when the PDF gives no place
 for it in the text. In right-to-left text a link's space or the colon beside it can come out as
-a piece of its own: such a line is left out where the page lists more lines for the address
+a piece of its own: such a line can be left out where the page lists more lines for the address
 than the file has link areas to it (a line on another sign, such as a dash, never is). Where a
 page holds more link areas to an address than lines are listed for it, and more than the text
 lines its links stand on (a wrapped link has one area a line), a line says so: the pieces of
@@ -145,7 +145,9 @@ def main():
                 continue
             text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", inner))).strip()
             # Printable characters only: this goes to a terminal and into notes.
+            glyph = bool(text)
             text = "".join(c for c in text if c.isprintable())
+            glyph = glyph and not text  # a sign that does not print: an icon from a font, not a stray space
             target = address(target)
             if len(text) > 1:  # one sign can be an icon from a font, on a line of its own
                 rows[(number, target)] += [(top, height) for at, top, height in texts[::-1] if at < piece.start()][:1]
@@ -158,11 +160,11 @@ def main():
                 # More of the link whose line is the last one: its words after a leading space
                 # that came out alone, or a second piece (part of it bold, a wrapped line).
                 joined = (lines[-1][1] + " " + text).strip()
-                lines[-1] = (f"page {number}   \"{joined}\"  ->  {target}", joined, (number, target))
+                lines[-1] = (f"page {number}   \"{joined}\"  ->  {target}", joined, (number, target), False)
                 continue
             last = (number, target)
             shown[(number, target)] += 1
-            lines.append((f"page {number}   " + (f"\"{text}\"" if text else "(no text: an icon or image)") + f"  ->  {target}", text, (number, target)))
+            lines.append((f"page {number}   " + (f"\"{text}\"" if text else "(no text: an icon or image)") + f"  ->  {target}", text, (number, target), glyph))
             found += 1
     every = {t for _, t in seen} | listed_addresses
     if only_addresses:  # one address a line, each once, as the file stores it: for comparing two files
@@ -174,13 +176,14 @@ def main():
     # stop goes first, then one without text, each time the one beside the address's words.
     # A line on another sign (an arrow, a dash, a bullet) is never dropped: the sign can be the
     # link itself. Nor is a line without text while the address has such a sign: then the sign
-    # can be the stray piece, and the line without text an icon's link.
+    # can be the stray piece, and the line without text an icon's link. Nor is a line whose
+    # text was a sign that does not print: that is an icon from a font.
     counted = collections.Counter(rest)
     worded = lambda at: 0 <= at < len(lines) and any(c.isalnum() for c in lines[at][1])
     for key in [k for k in counted if shown[k] > 1]:
         while shown[key] > counted[key] > 0:
             spare = [(bool(text.strip(":;,.!?()[]{}\u060c\u061b\u061f")) if text else 2, not any(worded(n) and lines[n][2] == key for n in (at - 1, at + 1)), -at)
-                     for at, (_, text, k) in enumerate(lines) if k == key and not worded(at)]
+                     for at, (_, text, k, glyph) in enumerate(lines) if k == key and not worded(at) and not glyph]
             signs = any(x[0] == 1 for x in spare)
             spare = [x for x in spare if x[0] == 0 or x[0] == 2 and not signs]
             if not spare:
@@ -188,7 +191,7 @@ def main():
             del lines[-min(spare)[2]]
             shown[key] -= 1
             found -= 1
-    print("\n".join(x for x, _, _ in lines), end="\n" if lines else "")
+    print("\n".join(x for x, *_ in lines), end="\n" if lines else "")
     # By the exact address: "/paper" and "/paper/" can be two pages. And by count: an address
     # linked from words and again from an image elsewhere is two links.
     # Page by page: the pieces of one wrapped link must not stand in for a link on another page.
