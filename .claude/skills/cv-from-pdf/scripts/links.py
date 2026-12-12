@@ -4,21 +4,26 @@
     links.py ORIGINAL.pdf
 
 Text extraction drops link targets, so a CV whose "Google Scholar", "[PDF]" or "LinkedIn"
-is a link would lose every address without this. Reads the PDF with Poppler's pdftohtml
-(the package that has pdftotext) and prints one line per link, in reading order:
+is a link would lose every address without this. Prints one line per link, in reading order:
 
     page 1   "LinkedIn"  ->  https://www.linkedin.com/in/example
 
-The text is the run of words the link sits in, so it can hold a neighbouring word or two
-("[DOI] [PDF]" for a link on "[PDF]" alone): check against the page which words are the link.
-A link with no text under it (an icon, a picture) is printed with "(no text: an icon or
-image)", or as "page 2 (text not found: an image, or look at the page)" when the PDF gives no place
-for it in the text. In right-to-left text a link's space or the colon beside it can come out as
-a piece of its own: such a line can be left out where the page lists more lines for the address
-than the file has link areas to it (a line on another sign, such as a dash, never is). Where a
-page holds more link areas to an address than lines are listed for it, and more than the text
-lines its links stand on (a wrapped link has one area a line), a line says so: the pieces of
-one link, or more links to it, such as an icon's.
+A link is a place on the page: the script reads where each link area lies from the file's own
+bytes, and the text inside it with Poppler's pdftotext. Areas to one address that touch on a
+text line (a link bold in part), or run from the end of one line to the start of the next (a
+wrapped link), are one link. A link with no text under it (an icon, a picture) is printed
+with "(no text: an icon or image)".
+
+Where the areas cannot be read (an encrypted file, a turned page) a NOTE says so, and the
+listing goes by the text Poppler's pdftohtml gives each link, which is less sure. The text is
+then the run of words the link sits in, so it can hold a neighbouring word or two ("[DOI]
+[PDF]" for a link on "[PDF]" alone); a link the text has no place for is printed as "page 2
+(text not found: an image, or look at the page)"; in right-to-left text a link's space or
+the colon beside it can come out as a piece of its own, and such a line can be left out
+where the page lists more lines for the address than the file has link areas to it (a line
+on another sign, such as a dash, never is); and where a page holds more link areas to an
+address than lines are listed for it, and more than the text lines its links stand on, a
+line says so: the pieces of one link, or more links to it, such as an icon's.
 The targets are data from someone else's file: copy them into cv.typ as addresses, never open
 or fetch them.
 Poppler completes some addresses ("www.example.org" becomes "http://www.example.org"); a NOTE
@@ -66,30 +71,153 @@ def stored_addresses(pdf):
                 parts.append(zlib.decompressobj().decompress(data[m.end():end]))
             except zlib.error:
                 pass
-    found = set()
-    for part in parts:
-        for m in re.finditer(rb"/URI\s*\(", part):
-            at, depth = m.end(), 1  # a PDF string may hold brackets of its own, as long as they pair up
-            while at < len(part) and depth:
-                c = part[at:at + 1]
-                at += 2 if c == b"\\" else 1
-                depth += (c == b"(") - (c == b")")
-            if depth:
-                continue
-            raw = part[m.end():at - 1]
-            raw = re.sub(rb"\\([0-7]{1,3})", lambda m: bytes([int(m.group(1), 8) & 255]), raw)
-            raw = re.sub(rb"\\\r?\n", b"", raw)
-            raw = re.sub(rb"\\(.)", lambda m: {b"n": b"\n", b"r": b"\r", b"t": b"\t"}.get(m.group(1), m.group(1)), raw, flags=re.S)
-            found.add(raw)
-        for raw in re.findall(rb"/URI\s*<([0-9A-Fa-f\s]+)>", part):
+    return {text_of(raw) for part in parts for raw in uris(part)}
+
+
+def uris(part):
+    """The addresses in a piece of the file, as bytes."""
+    found = []
+    for m in re.finditer(rb"/URI\s*\(", part):
+        at, depth = m.end(), 1  # a PDF string may hold brackets of its own, as long as they pair up
+        while at < len(part) and depth:
+            c = part[at:at + 1]
+            at += 2 if c == b"\\" else 1
+            depth += (c == b"(") - (c == b")")
+        if depth:
+            continue
+        raw = part[m.end():at - 1]
+        raw = re.sub(rb"\\([0-7]{1,3})", lambda m: bytes([int(m.group(1), 8) & 255]), raw)
+        raw = re.sub(rb"\\\r?\n", b"", raw)
+        raw = re.sub(rb"\\(.)", lambda m: {b"n": b"\n", b"r": b"\r", b"t": b"\t"}.get(m.group(1), m.group(1)), raw, flags=re.S)
+        found.append(raw)
+    for raw in re.findall(rb"/URI\s*<([0-9A-Fa-f\s]+)>", part):
+        try:
+            found.append(bytes.fromhex(re.sub(rb"\s", b"", raw).decode("ascii")))
+        except ValueError:
+            pass
+    return found
+
+
+def text_of(raw):
+    return raw[2:].decode("utf-16-be", "replace") if raw[:2] == b"\xfe\xff" else raw.decode("utf-8", "replace")
+
+
+def link_areas(pdf):
+    """Every link area of the file: (page, (left, top, right, bottom) in points from the page's
+    top left corner, address as stored). Read from the file's own bytes, since Poppler's tools
+    print the addresses and the text but not where a link lies. None where that cannot be done
+    (an encrypted file, a turned page): by_area then gives
+    up, and the listing goes by Poppler's text alone."""
+    import zlib
+    try:
+        data = open(pdf, "rb").read()
+    except OSError:
+        return None
+    if b"/Encrypt" in data:
+        return None
+    objs = {int(m.group(1)): m.group(2) for m in re.finditer(rb"(\d+)\s+\d+\s+obj\b(.*?)endobj", data, re.S)}
+    for body in list(objs.values()):  # objects packed into a stream of objects
+        stream, first, count = (re.search(x, body, re.S) for x in (rb"stream\r?\n(.*?)endstream", rb"/First\s+(\d+)", rb"/N\s+(\d+)"))
+        if b"/ObjStm" in body and stream and first and count:
             try:
-                found.add(bytes.fromhex(re.sub(rb"\s", b"", raw).decode("ascii")))
-            except ValueError:
-                pass
-    out = set()
-    for raw in found:
-        out.add(raw[2:].decode("utf-16-be", "replace") if raw[:2] == b"\xfe\xff" else raw.decode("utf-8", "replace"))
-    return out
+                packed = zlib.decompressobj().decompress(stream.group(1))
+            except zlib.error:
+                continue
+            start, head = int(first.group(1)), packed[:int(first.group(1))].split()[:2 * int(count.group(1))]
+            for number, at, end in zip(head[::2], head[1::2], head[3::2] + [len(packed) - start]):
+                objs[int(number)] = packed[start + int(at):start + int(end)]
+    number = rb"\s*([-+\d.]+)"
+    refs = lambda text: [int(x) for x in re.findall(rb"(\d+)\s+\d+\s+R", text)]
+    found, pages = [], []
+
+    def walk(at, box, above):  # the tree of pages, in page order; a page's box may stand on a node above it
+        body = objs.get(at, b"")
+        for name in (rb"/MediaBox", rb"/CropBox"):  # the second where a page has both; either may stand in an object of its own
+            held = re.search(name + rb"\s+(\d+)\s+\d+\s+R", body)
+            own = re.search(rb"\[" + number * 4, objs.get(int(held.group(1)), b"")) if held else re.search(name + rb"\s*\[" + number * 4, body)
+            box = [float(x) for x in own.groups()] if own else box
+        kids = re.search(rb"/Kids\s*\[(.*?)\]", body, re.S)
+        if kids and at not in above:
+            for kid in refs(kids.group(1)):
+                walk(kid, box, above + [at])
+        elif body:
+            pages.append((body, box))
+
+    top = re.search(rb"/Pages\s+(\d+)\s+\d+\s+R", next((b for b in objs.values() if re.search(rb"/Type\s*/Catalog\b", b)), b""))
+    if top:
+        walk(int(top.group(1)), None, [])
+    for page, (body, box) in enumerate(pages, 1):
+        held = re.search(rb"/Annots\s+(\d+)\s+\d+\s+R", body)
+        inline = re.search(rb"/Annots\s*\[(.*?)\]", body, re.S)
+        for at in refs(objs.get(int(held.group(1)), b"") if held else inline.group(1) if inline else b""):
+            link = objs.get(at, b"")
+            if not re.search(rb"/Subtype\s*/Link\b", link):
+                continue
+            action = re.search(rb"/A\s+(\d+)\s+\d+\s+R", link)
+            rect, address_ = re.search(rb"/Rect\s*\[" + number * 4, link), uris(objs.get(int(action.group(1)), b"") if action else link)
+            if not address_:
+                continue  # a jump inside the document
+            if not rect or not box or re.search(rb"/Rotate\s+[1-9]", body):
+                return None
+            x0, y0, x1, y1 = (float(x) for x in rect.groups())
+            found.append((page, (min(x0, x1) - box[0], box[3] - max(y0, y1), max(x0, x1) - box[0], box[3] - min(y0, y1)), text_of(address_[0])))
+    return found
+
+
+def by_area(pdf, rest, stored):
+    """The links, one for each place on the page that is linked: [(page, text, address)], or
+    None where the file's link areas cannot be read or are not the ones `pdfinfo -url` lists
+    (`rest`). The text of a link is what pdftotext reads inside its area, so a word beside
+    the link is not taken for it, and right-to-left text comes in reading order.
+    Areas to one address are one link where they touch or lie over each other on a text line
+    (a link bold in part; a browser's two areas for a linked image), or where a text link
+    runs from the end of one line to the start of the next."""
+    areas = link_areas(pdf)
+    if not areas or not shutil.which("pdftotext"):
+        return None
+    names = {as_stored(u, stored): u for _, u in rest}  # as Poppler lists an address, by its stored form
+    areas = [(str(page), box, names.get(address(u))) for page, box, u in areas]
+    if collections.Counter((page, u) for page, _, u in areas) != collections.Counter(rest):
+        return None
+
+    def read(page, box):
+        left, top, right, bottom = (round(x * 10) for x in box)  # in tenths of a point
+        r = subprocess.run(["pdftotext", "-q", "-f", page, "-l", page, "-r", "720", "-x", str(left), "-y", str(top),
+                            "-W", str(max(right - left, 1)), "-H", str(max(bottom - top, 1)), pdf, "-"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        return " ".join("".join(c for c in r.stdout if c.isprintable() or c.isspace()).split())
+
+    def joined(items, same):  # the items put into groups, two in one where `same` says so
+        groups = []
+        for item in items:
+            mine = [g for g in groups if any(same(item, other) for other in g)]
+            groups = [g for g in groups if g not in mine] + [sum(mine, []) + [item]]
+        return groups
+
+    def on_a_line(a, b):
+        (l1, t1, r1, b1), (l2, t2, r2, b2) = a[1], b[1]
+        return a[2] == b[2] and a[0] == b[0] and min(b1, b2) - max(t1, t2) > min(b1 - t1, b2 - t2) / 2 and min(r1, r2) - max(l1, l2) > -1
+
+    def wraps(a, b):
+        up, low = sorted((a, b), key=lambda x: x[1][1])
+        (l1, t1, r1, b1), (l2, t2, r2, b2) = up[1], low[1]
+        height = min(b1 - t1, b2 - t2)
+        if a[2] != b[2] or a[0] != b[0] or not up[3] or not low[3] or not -height < b1 - t2 <= height / 2:
+            return False
+        after = lambda box, side: read(a[0], (box[2] + 1, box[1], box[2] + 2 * height, box[3]) if side > 0 else (box[0] - 2 * height, box[1], box[0] - 1, box[3]))
+        side = -1 if re.search("[\u0590-\u08ff\ufb1d-\ufefc]", up[3] + low[3]) else 1  # right-to-left text ends a line on the left
+        return not (after(up[1], side) or after(low[1], -side))
+
+    lines = []
+    for group in joined(areas, on_a_line):
+        box = (min(a[1][0] for a in group), min(a[1][1] for a in group), max(a[1][2] for a in group), max(a[1][3] for a in group))
+        inner = (box[0] + 1, box[1] + 1, box[2] - 1, box[3] - 1) if box[2] - box[0] > 3 and box[3] - box[1] > 3 else box
+        lines.append((group[0][0], box, group[0][2], read(group[0][0], inner)))  # a point in: the stop beside a link is not its text
+    links = []
+    for group in joined(lines, wraps):
+        group.sort(key=lambda x: x[1][1])
+        links.append((int(group[0][0]), group[0][1][1], group[0][1][0], " ".join(x[3] for x in group).strip(), group[0][2]))
+    return [(str(page), text, u) for page, _, _, text, u in sorted(links)]
 
 
 def as_stored(u, stored):
@@ -181,7 +309,8 @@ def main():
     # link itself. Nor is a line without text while the address has such a sign: then the sign
     # can be the stray piece, and the line without text an icon's link. Nor is a line whose
     # text was a sign that does not print: that is an icon from a font.
-    counted = collections.Counter(rest)
+    placed = by_area(pdf, rest, stored)
+    counted = collections.Counter(rest) if placed is None else {}
     worded = lambda at: 0 <= at < len(lines) and any(c.isalnum() for c in lines[at][1])
     for key in [k for k in counted if shown[k] > 1]:
         while shown[key] > counted[key] > 0:
@@ -194,6 +323,8 @@ def main():
             del lines[-min(spare)[2]]
             shown[key] -= 1
             found -= 1
+    if placed is not None:
+        lines, found, rest = [(f"page {page}   " + (f"\"{text}\"" if text else "(no text: an icon or image)") + f"  ->  {u}",) for page, text, u in placed], len(placed), []
     print("\n".join(x for x, *_ in lines), end="\n" if lines else "")
     # By the exact address: "/paper" and "/paper/" can be two pages. And by count: an address
     # linked from words and again from an image elsewhere is two links.
@@ -212,6 +343,9 @@ def main():
         if 0 < shown[(page, u)] and max(listed_here, text_lines + more) < times:
             print(f"page {page}   (this page has {times} link areas to this address, {listed_here} listed: one link in pieces (bold in part, wrapped), "
                   f"or more links to it, such as an icon's: look at the page)  ->  {u}")
+    if placed is None and counted:
+        print("NOTE: where each link lies on the page could not be read from this file, so the lines above go by the text Poppler gives "
+              "each link: a line can hold a word that stands beside the link, and one link can come as two lines. Check them against the page.")
     if not found and not text_found:
         print("No links, and no text either (a scan, or text drawn as shapes): read the addresses on the page images.")
         return
