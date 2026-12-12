@@ -73,7 +73,7 @@ README
 # a host reads any top-level LICENSE, and LICENSE-something too, as the whole repository's.
 if [ -f LICENSE ]; then
   mv -f LICENSE tools/LICENSE-honest-cv
-  echo '- `tools/LICENSE-honest-cv` is the licence of the template'"'"'s code (`style.typ`, the scripts, the icons), not of the words of this CV. Keep it with them.' >> README.md
+  echo '- `tools/LICENSE-honest-cv` is the licence of the honest-cv template, which this repository was made from. It does not cover the words of this CV. Keep the file.' >> README.md
 fi
 rm -f tools/start-your-cv.sh
 git init -q -b main 2>/dev/null || { git init -q && git symbolic-ref HEAD refs/heads/main; }
