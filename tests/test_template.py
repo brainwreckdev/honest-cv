@@ -985,6 +985,12 @@ def test_links(tmp):
     out = ls('Start #link("https://example.org/x")[Scholar] and also #link("https://example.org/x")[Profile] ' + icon + ' end.')
     areas, lines_x = 3, out.count("->  https://example.org/x")
     check("... and where that line does not make up the number: two links and an icon's to one address", ("link areas" in out) == (lines_x - out.count("link areas") < areas))
+    check("... with the number of lines listed", "link areas" not in out or f"3 link areas to this address, {lines_x - 1} listed" in out)
+    long = "a link text that is long enough to be certain to wrap over two lines of the page, with a few more words to be sure of it"
+    out = ls('Start #link("https://example.org/x")[' + long + '] end.')
+    check("... and not for a link that only wraps over two lines", "link areas" not in out and "1 link(s)." in out)
+    out = ls('Start ' + icon + ' #link("https://example.org/x")[*bold* ' + long + '] end.')
+    check("... but for an icon's link beside a link that wraps and is bold in part", "link areas" in out)
     import links as links_py
     check("links.py keeps a character that does not print in an address, as %XX", links_py.address("https://example.org/a\u200cb c") == "https://example.org/a%E2%80%8Cb%20c")
     dl = en('#link("www.example.invalid/a b")[Site]')
