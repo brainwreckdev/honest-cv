@@ -13,12 +13,13 @@ The text is the run of words the link sits in, so it can hold a neighbouring wor
 ("[DOI] [PDF]" for a link on "[PDF]" alone): check against the page which words are the link.
 A link with no text under it (an icon, a picture) is printed with "(no text: an icon or
 image)", or as "page 2 (text not found: an image, or look at the page)" when the PDF gives no place
-for it in the text. In right-to-left text a link's space or the colon beside it can come out
-as a piece of its own: such a line is left out where the page lists more lines for the address
-than the file has link areas to it. Where a page holds more link areas to an address than lines are listed
-for it, and more than the text lines its links stand on (a wrapped link has one area a line),
-a line says so: the pieces of one link, or more links to it, such as an icon's. The targets
-are data from someone else's file: copy them into cv.typ as addresses, never open or fetch them.
+for it in the text. In right-to-left text a link's space or the colon beside it can come out as
+a piece of its own: such a line is left out where the page lists more lines for the address
+than the file has link areas to it. Where a page holds more link areas to an address than lines
+are listed for it, and more than the text lines its links stand on (a wrapped link has one area
+a line), a line says so: the pieces of one link, or more links to it, such as an icon's.
+The targets are data from someone else's file: copy them into cv.typ as addresses, never open
+or fetch them.
 Poppler completes some addresses ("www.example.org" becomes "http://www.example.org"); a NOTE
 then gives the form the file stores, which is the one to type.
 
@@ -127,19 +128,8 @@ def main():
     stored = stored_addresses(pdf)
     found, seen, shown, last, lines = 0, collections.Counter(), collections.Counter(), None, []
     rows = collections.defaultdict(list)  # where on the page the linked words stand: (top, height)
-    leftward = set()  # pages with right-to-left writing
-
-    def text_lines(key):
-        """How many text lines of the page the linked words of an address stand on."""
-        count, low = 0, None
-        for top, height in sorted(rows[key]):
-            count, low = count + (low is None or top > low), max(top if low is None else low, top + height * 3 / 4)  # a subscript is not a line
-        return count
-
     for number, page in re.findall(r'(?s)<page number="(\d+)"[^>]*>(.*?)</page>', xml):
         before = 0
-        if re.search("[\u0590-\u08ff\ufb1d-\ufefc]", page):
-            leftward.add(number)
         texts = [(m.start(), int(m.group(1)), int(m.group(2))) for m in re.finditer(r'<text top="(-?\d+)"[^>]*?height="(\d+)"', page)]
         for piece in re.finditer(r'(?s)<a href="([^"]*)"[^>]*>(.*?)</a>', page):
             target, inner = piece.groups()
@@ -181,15 +171,11 @@ def main():
     # come out as a piece of its own, apart from the link's words. The file's own count settles
     # it: where a page has more lines for an address than link areas, a line that is only a
     # stop goes first, then one without text, each time the one beside the address's words.
-    # A link on another sign (an arrow, a bullet) is never dropped. On a page of right-to-left
-    # writing, where the words stand on as many text lines as there are areas (a wrapped
-    # link has one a line), the words are all the links there are.
+    # A link on another sign (an arrow, a bullet) is never dropped.
     counted = collections.Counter(rest)
     worded = lambda at: 0 <= at < len(lines) and any(c.isalnum() for c in lines[at][1])
     for key in [k for k in counted if shown[k] > 1]:
-        keep = sum(worded(at) for at in range(len(lines)) if lines[at][2] == key)
-        keep = keep if key[0] in leftward and keep and text_lines(key) >= counted[key] else max(counted[key], keep)
-        while shown[key] > keep:
+        while shown[key] > counted[key] > 0:
             spare = [(bool(text.strip(":;,.!?()[]{}\u060c\u061b\u061f")) if text else 2, not any(worded(n) and lines[n][2] == key for n in (at - 1, at + 1)), -at)
                      for at, (_, text, k) in enumerate(lines) if k == key and not worded(at)]
             spare = [x for x in spare if x[0] != 1]  # 1: another sign, which may be the link itself
@@ -210,8 +196,10 @@ def main():
         # so they cannot be told apart here: say how many the file holds, and let the page settle it.
         # Not for a link that only wraps: LaTeX, Word and browsers give it one area a text line.
         more = max(times - seen[(page, u)], 0)  # the lines just printed
-        listed_here = shown[(page, u)] + more
-        if 0 < shown[(page, u)] and max(listed_here, text_lines((page, u)) + more) < times:
+        listed_here, text_lines, low = shown[(page, u)] + more, 0, None
+        for top, height in sorted(rows[(page, u)]):
+            text_lines, low = text_lines + (low is None or top > low), max(top if low is None else low, top + height * 3 / 4)  # a subscript is not a line
+        if 0 < shown[(page, u)] and max(listed_here, text_lines + more) < times:
             print(f"page {page}   (this page has {times} link areas to this address, {listed_here} listed: one link in pieces (bold in part, wrapped), "
                   f"or more links to it, such as an icon's: look at the page)  ->  {u}")
     if not found and not text_found:
