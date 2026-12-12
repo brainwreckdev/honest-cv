@@ -30,6 +30,7 @@ prints each address once, as stored, one a line and sorted: compare two files wi
 Standard library only.
 """
 import collections
+import unicodedata
 import html
 import re
 import shutil
@@ -145,9 +146,9 @@ def main():
                 continue
             text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", inner))).strip()
             # Printable characters only: this goes to a terminal and into notes.
-            glyph = bool(text)
+            # A sign that does not print is an icon from a font; a direction mark (class Cf) is not.
+            glyph = any(not c.isprintable() and unicodedata.category(c) != "Cf" for c in text)
             text = "".join(c for c in text if c.isprintable())
-            glyph = glyph and not text  # a sign that does not print: an icon from a font, not a stray space
             target = address(target)
             if len(text) > 1:  # one sign can be an icon from a font, on a line of its own
                 rows[(number, target)] += [(top, height) for at, top, height in texts[::-1] if at < piece.start()][:1]
@@ -155,12 +156,14 @@ def main():
             if apart:
                 last = None
             if not text and (number, target) == last:
+                if glyph and lines:
+                    lines[-1] = (*lines[-1][:3], True)
                 continue  # the space before a link's text comes out as a link of its own
             if text and last == (number, target) and lines:
                 # More of the link whose line is the last one: its words after a leading space
                 # that came out alone, or a second piece (part of it bold, a wrapped line).
                 joined = (lines[-1][1] + " " + text).strip()
-                lines[-1] = (f"page {number}   \"{joined}\"  ->  {target}", joined, (number, target), False)
+                lines[-1] = (f"page {number}   \"{joined}\"  ->  {target}", joined, (number, target), lines[-1][3] or glyph)
                 continue
             last = (number, target)
             shown[(number, target)] += 1
