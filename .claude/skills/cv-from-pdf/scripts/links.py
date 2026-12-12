@@ -148,7 +148,7 @@ def main():
             # Printable characters only: this goes to a terminal and into notes.
             # A sign that does not print is an icon from a font; a direction mark (class Cf) is not.
             glyph = any(not c.isprintable() and unicodedata.category(c) != "Cf" for c in text)
-            text = "".join(c for c in text if c.isprintable())
+            text = "".join(c for c in text if c.isprintable()).strip()
             target = address(target)
             if len(text) > 1:  # one sign can be an icon from a font, on a line of its own
                 rows[(number, target)] += [(top, height) for at, top, height in texts[::-1] if at < piece.start()][:1]
@@ -185,7 +185,7 @@ def main():
     worded = lambda at: 0 <= at < len(lines) and any(c.isalnum() for c in lines[at][1])
     for key in [k for k in counted if shown[k] > 1]:
         while shown[key] > counted[key] > 0:
-            spare = [(bool(text.strip(":;,.!?()[]{}\u060c\u061b\u061f")) if text else 2, not any(worded(n) and lines[n][2] == key for n in (at - 1, at + 1)), -at)
+            spare = [(bool(text.strip(" :;,.!?()[]{}\u060c\u061b\u061f")) if text else 2, not any(worded(n) and lines[n][2] == key for n in (at - 1, at + 1)), -at)
                      for at, (_, text, k, glyph) in enumerate(lines) if k == key and not worded(at) and not glyph]
             signs = any(x[0] == 1 for x in spare)
             spare = [x for x in spare if x[0] == 0 or x[0] == 2 and not signs]
