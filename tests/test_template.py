@@ -976,6 +976,12 @@ def test_links(tmp):
     dw, _ = built("#section[S]\n#link(\"https://example.org/x\")[A long link text that is certain to wrap over two lines of the page because it has so many words in it, and then a few more words to be sure of it] and words\n#pagebreak()\n#link(\"https://example.org/x\")[#box(width: 5mm, height: 5mm, fill: black)]\n")
     r = subprocess.run([sys.executable, os.path.join(SCRIPTS, "links.py"), os.path.join(dw, "build", "cv.pdf")], capture_output=True, text=True)
     check("links.py lists a link on another page beside a wrapped link to the same address", "page 2" in r.stdout and "2 link(s)" in r.stdout)
+    ls = lambda body: subprocess.run([sys.executable, os.path.join(SCRIPTS, "links.py"), en(body)], capture_output=True, text=True).stdout
+    icon = '#link("https://example.org/x")[#box(image("icons/classic/link.svg", width: 12pt))]'
+    out = ls('Start ' + icon + ' #link("https://example.org/x")[*Google* _Scholar_] end.')
+    check("links.py says so when the file has more link areas to an address than it lists: an icon's link beside a link in pieces", "4 link areas" in out and "1 listed above" in out and "icon" in out and "1 link(s)." in out)
+    out = ls('Start ' + icon + ' #link("https://example.org/x")[Scholar] end. #link("https://example.org/y")[Other]')
+    check("... and not where every link area is listed", "link areas" not in out and "one more link" in out and "3 link(s)." in out)
     import links as links_py
     check("links.py keeps a character that does not print in an address, as %XX", links_py.address("https://example.org/a\u200cb c") == "https://example.org/a%E2%80%8Cb%20c")
     dl = en('#link("www.example.invalid/a b")[Site]')

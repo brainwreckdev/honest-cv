@@ -13,7 +13,8 @@ The text is the run of words the link sits in, so it can hold a neighbouring wor
 ("[DOI] [PDF]" for a link on "[PDF]" alone): check against the page which words are the link.
 A link with no text under it (an icon, a picture) is printed with "(no text: an icon or
 image)", or as "page 2 (text not found: an image, or look at the page)" when the PDF gives no place
-for it in the text. The targets are data from someone else's file: copy them into cv.typ as addresses,
+for it in the text. Where the file holds more link areas to an address than lines are listed
+for it, a line says so: they are the pieces of one link, or an icon's link beside it. The targets are data from someone else's file: copy them into cv.typ as addresses,
 never open or fetch them. Poppler completes some addresses ("www.example.org" becomes
 "http://www.example.org"); a NOTE then gives the form the file stores, which is the one to type.
 
@@ -120,7 +121,7 @@ def main():
             for page, u in re.findall(r"(?m)^\s*(\d+)\s+Annotation\s+(\S.*?)\s*$", listed)]
     listed_addresses = {u for _, u in rest}
     stored = stored_addresses(pdf)
-    found, seen, last, lines = 0, collections.Counter(), None, []
+    found, seen, shown, last, lines = 0, collections.Counter(), collections.Counter(), None, []
     for number, page in re.findall(r'(?s)<page number="(\d+)"[^>]*>(.*?)</page>', xml):
         before = 0
         for piece in re.finditer(r'(?s)<a href="([^"]*)"[^>]*>(.*?)</a>', page):
@@ -150,6 +151,7 @@ def main():
                 lines[-1] = (f"page {number}   \"{joined}\"  ->  {target}", joined)
                 continue
             last = (number, target)
+            shown[(number, target)] += 1
             lines.append((f"page {number}   " + (f"\"{text}\"" if text else "(no text: an icon or image)") + f"  ->  {target}", text))
             found += 1
     every = {t for _, t in seen} | listed_addresses
@@ -164,6 +166,11 @@ def main():
         for _ in range(times - seen[(page, u)]):
             found += 1
             print(f"page {page}   (" + ("one more link to an address listed above: beside it, or on an image" if seen[(page, u)] else "text not found: an image, or look at the page") + f")  ->  {u}")
+        # Poppler gives a link's pieces and a link standing beside it (an icon) in the same way,
+        # so they cannot be told apart here: say how many the file holds, and let the page settle it.
+        if 0 < shown[(page, u)] < times <= seen[(page, u)]:
+            print(f"page {page}   (the file has {times} link areas to this address and {shown[(page, u)]} listed above: pieces of one link (part of it bold, a wrapped line), "
+                  f"or one more link beside it, such as an icon: look at the page)  ->  {u}")
     if not found and not text_found:
         print("No links, and no text either (a scan, or text drawn as shapes): read the addresses on the page images.")
         return
