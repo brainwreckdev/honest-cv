@@ -154,17 +154,29 @@ def main():
                 # More of the link whose line is the last one: its words after a leading space
                 # that came out alone, or a second piece (part of it bold, a wrapped line).
                 joined = (lines[-1][1] + " " + text).strip()
-                lines[-1] = (f"page {number}   \"{joined}\"  ->  {target}", joined)
+                lines[-1] = (f"page {number}   \"{joined}\"  ->  {target}", joined, (number, target))
                 continue
             last = (number, target)
             shown[(number, target)] += 1
-            lines.append((f"page {number}   " + (f"\"{text}\"" if text else "(no text: an icon or image)") + f"  ->  {target}", text))
+            lines.append((f"page {number}   " + (f"\"{text}\"" if text else "(no text: an icon or image)") + f"  ->  {target}", text, (number, target)))
             found += 1
     every = {t for _, t in seen} | listed_addresses
     if only_addresses:  # one address a line, each once, as the file stores it: for comparing two files
         print("\n".join(sorted({as_stored(u, stored) for u in every})), end="\n" if every else "")
         return
-    print("\n".join(x for x, _ in lines), end="\n" if lines else "")
+    # In right-to-left text a link's space, or the sign beside it (a colon), can come out as a
+    # piece of its own, apart from the link's words. The file's own count settles it: where a
+    # page has more lines for an address than link areas, those without a letter or a figure
+    # are no links (the ones without any text first).
+    counted = collections.Counter(rest)
+    for empty in (True, False):
+        for at in range(len(lines) - 1, -1, -1):
+            text, key = lines[at][1], lines[at][2]
+            if (not text if empty else not any(c.isalnum() for c in text)) and 0 < counted[key] < shown[key]:
+                del lines[at]
+                shown[key] -= 1
+                found -= 1
+    print("\n".join(x for x, _, _ in lines), end="\n" if lines else "")
     # By the exact address: "/paper" and "/paper/" can be two pages. And by count: an address
     # linked from words and again from an image elsewhere is two links.
     # Page by page: the pieces of one wrapped link must not stand in for a link on another page.
