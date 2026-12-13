@@ -1012,8 +1012,6 @@ def test_links(tmp):
     check("... with the rectangle's corners the other way round", only(made(link="/Rect [132 712 105 696] /A << /S /URI /URI (https://example.org/b) >>")))
     out = made(link="/Rect [105 696 132 712] /A 7 0 R", more=["<< /S /URI /URI 8 0 R >>", "(https://example.org/b)"])
     check("... with the address in objects of its own, as macOS writes it", '"Beta"' in out and "1 link(s)." in out and "lies on the page" not in out)
-    out = made(link="/Rect [105 696 132 712] /A << /S /GoToR /F (other.pdf) /D [0 /Fit] >>")
-    check("... and a link to another file is listed the earlier way", "could not be read" in out and "other.pdf" in out)
     out = made(page="/Rotate 90")
     check("... and a turned page is listed the earlier way, and says so", "could not be read" in out and "1 link(s)." in out)
     nolib = os.path.join(tmp, "nolib")

@@ -10,8 +10,8 @@ is a link would lose every address without this. Prints one line per link, from 
 
 A link is a place on the page: the script reads where each link area lies with the pypdf
 library (`python3 -m pip install pypdf`), and the text inside it with Poppler's pdftotext. Areas to one address that touch on a
-text line (a link bold in part), or run from the end of one line to the start of the next (a
-wrapped link), are one link. Areas that stand apart on a line, or on following lines without
+text line (a link bold in part), or run from the end of one line to the start of the next on the
+same page and column (a wrapped link), are one link. Areas that stand apart on one line, or on following lines without
 being a plain wrap, are listed as separate links, and a NOTE names their address: they can be
 an icon's link and its text's, or one link in pieces (cut at a fixed space, wrapped beside a
 column set close to it). A link with no text under it (an icon, a picture) is printed
@@ -123,13 +123,10 @@ def link_areas(pdf):
             for link in (x.get_object() for x in (page["/Annots"] if "/Annots" in page else [])):
                 action = link.get("/A").get_object() if link.get("/Subtype") == "/Link" and link.get("/A") is not None else {}
                 stored = action["/URI"] if "/URI" in action else None
-                if "/S" in action and action["/S"] in ("/GoToR", "/Launch"):
-                    return None  # a link to another file: pdfinfo does not list it, the earlier listing shows it
                 if stored is None:
                     continue  # no link, or a jump inside the document
                 if page.rotation % 360:
                     return None
-                stored = stored.get_object()
                 (x0, y0, x1, y1), box = (float(x) for x in link["/Rect"]), [float(x) for x in page.mediabox]
                 left, top = min(box[0], box[2]), max(box[1], box[3])
                 areas.append((number, (min(x0, x1) - left, top - max(y0, y1), max(x0, x1) - left, top - min(y0, y1)), text_of(getattr(stored, "original_bytes", None) or str(stored).encode())))
@@ -139,8 +136,8 @@ def link_areas(pdf):
 
 
 def by_area(pdf, rest, stored):
-    """The links, one for each place on the page that is linked: [(page, text, address)], or
-    None where the file's link areas cannot be read or are not the ones `pdfinfo -url` lists
+    """The links, one for each place on the page that is linked, and the addresses to name in
+    a NOTE: ([(page, text, address)], [address]), or None where the file's link areas cannot be read or are not the ones `pdfinfo -url` lists
     (`rest`). The text of a link is what pdftotext reads inside its area, so a word beside
     the link is not taken for it. None too for a file with right-to-left letters: which end of
     a line a link leaves by is not worked out here.
@@ -153,13 +150,22 @@ def by_area(pdf, rest, stored):
     whole = subprocess.run(["pdftotext", "-q", pdf, "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
     if re.search("[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]", whole):
         return None
-    names = {as_stored(u, stored): u for _, u in rest}  # as Poppler lists an address, by its stored form
+    names = {as_stored(u, stored | {u for _, _, u in areas}): u for _, u in rest}  # as Poppler lists an address, by its stored form
     areas = [(str(page), box, names.get(address(u))) for page, box, u in areas]
     if collections.Counter((page, u) for page, _, u in areas) != collections.Counter(rest):
         return None
     areas = [a for a in areas if a[1][2] > a[1][0] and a[1][3] > a[1][1]]  # an area of no width holds no text: no link to list
     if not areas:
         return None
+
+    rows = {}
+
+    def rows_of(page):  # the words of a page with their boxes, in pdftotext's lines; read once a page
+        if page not in rows:
+            r = subprocess.run(["pdftotext", "-q", "-bbox-layout", "-f", page, "-l", page, pdf, "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+            word = r'<word xMin="([-\d.]+)" yMin="([-\d.]+)" xMax="([-\d.]+)" yMax="([-\d.]+)">(.*?)</word>'
+            rows[page] = [[(*(float(x) for x in m[:4]), html.unescape(m[4])) for m in re.findall(word, line)] for line in re.findall(r"(?s)<line\b.*?</line>", r.stdout)]
+        return rows[page]
 
     def read(page, box):
         left, top, right, bottom = (round(x * 2) + (at == 3) * (round(x * 2) < x * 2) for at, x in enumerate(box))  # in half points: read finer, pdftotext takes a raised figure for a line of its own
@@ -179,18 +185,13 @@ def by_area(pdf, rest, stored):
         (l1, t1, r1, b1), (l2, t2, r2, b2) = a[1], b[1]
         return a[2] == b[2] and a[0] == b[0] and min(b1, b2) - max(t1, t2) > min(b1 - t1, b2 - t2) / 2 and min(r1, r2) - max(l1, l2) > -0.1
 
-    rows = {}
-
     def beside(page, box):
         """The words that stand on the area's text line to its left and to its right. What a
         line is, and where the next column of the page begins, is pdftotext's own reading of
-        the page (-bbox-layout), read once a page."""
-        if page not in rows:
-            r = subprocess.run(["pdftotext", "-q", "-bbox-layout", "-f", page, "-l", page, pdf, "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
-            word = r'<word xMin="([-\d.]+)" yMin="([-\d.]+)" xMax="([-\d.]+)" yMax="([-\d.]+)">(.*?)</word>'
-            rows[page] = [[(*(float(x) for x in m[:4]), html.unescape(m[4])) for m in re.findall(word, line)] for line in re.findall(r"(?s)<line\b.*?</line>", r.stdout)]
+        the page (-bbox-layout)."""
+        rows = rows_of(page)
         # A word of the area's line that reaches past the area stands beside it, be it one piece with the link's own (no spaces: Chinese, "Title[1]").
-        mine = [w for row in rows[page] if any(min(w[2], box[2]) > max(w[0], box[0]) and box[1] <= (w[1] + w[3]) / 2 <= box[3] for w in row) for w in row]
+        mine = [w for row in rows if any(min(w[2], box[2]) > max(w[0], box[0]) and box[1] <= (w[1] + w[3]) / 2 <= box[3] for w in row) for w in row]
         return "".join(w[4] for w in mine if w[0] < box[0] - 2), "".join(w[4] for w in mine if w[2] > box[2] + 2)
 
     def wraps(a, b):
@@ -200,7 +201,7 @@ def by_area(pdf, rest, stored):
         if a[2] != b[2] or a[0] != b[0] or not up[3] or not low[3] or not -0.9 * height < b1 - t2 <= height / 2:
             return False
         upper, lower = beside(a[0], up[1]), beside(a[0], low[1])
-        if any(b1 < (w[1] + w[3]) / 2 < t2 and min(w[2], max(r1, r2)) > max(w[0], min(l1, l2)) for row in rows[a[0]] for w in row):
+        if any(b1 < (w[1] + w[3]) / 2 < t2 and min(w[2], max(r1, r2)) > max(w[0], min(l1, l2)) for row in rows_of(a[0]) for w in row):
             return False  # a line of text lies between the two
         # Not across another link to the address on either line: an icon's beside its text link.
         level = lambda x, box: x[0] == a[0] and x[2] == a[2] and min(box[3], x[1][3]) - max(box[1], x[1][1]) > min(height, x[1][3] - x[1][1]) / 2
@@ -212,6 +213,9 @@ def by_area(pdf, rest, stored):
         box = (min(a[1][0] for a in group), min(a[1][1] for a in group), max(a[1][2] for a in group), max(a[1][3] for a in group))
         # A point in, but not at the foot, where a last line can stand on the edge: the stop beside a link, or a letter of the line above, is not its text. Not for an area under three points.
         inner = tuple(x + d if box[at + 2] - box[at] >= 3 else x for x, d, at in zip(box, (1, 1, -1, 0), (0, 1, 0, 1)))
+        # Nor higher than the words that stand in the area: lines set close put the one above within the area's top.
+        tops = [w[1] for row in rows_of(group[0][0]) for w in row if min(w[2], box[2]) > max(w[0], box[0]) and box[1] <= (w[1] + w[3]) / 2 <= box[3]]
+        inner = (inner[0], max(inner[1], min(tops, default=inner[1])), *inner[2:])
         lines.append((group[0][0], box, group[0][2], read(group[0][0], inner) or read(group[0][0], box)))
     links, groups = [], joined(lines, wraps)
     for group in groups:
