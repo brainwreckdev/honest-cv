@@ -184,9 +184,10 @@ def by_area(pdf, rest, stored):
     areas = [(str(page), box, names.get(address(u))) for page, box, u in areas]
     if collections.Counter((page, u) for page, _, u in areas) != collections.Counter(rest):
         return None
+    areas = [a for a in areas if a[1][2] > a[1][0] and a[1][3] > a[1][1]]  # an area of no width holds no text: no link to list
 
     def read(page, box):
-        left, top, right, bottom = (round(x * 2) for x in box)  # in half points: read finer, pdftotext takes a raised figure for a line of its own
+        left, top, right, bottom = (round(x * 2) + (at == 3) * (round(x * 2) < x * 2) for at, x in enumerate(box))  # in half points: read finer, pdftotext takes a raised figure for a line of its own
         r = subprocess.run(["pdftotext", "-q", "-f", page, "-l", page, "-r", "144", "-x", str(left), "-y", str(top),
                             "-W", str(max(right - left, 1)), "-H", str(max(bottom - top, 1)), pdf, "-"],
                            capture_output=True, text=True, encoding="utf-8", errors="replace")
@@ -213,9 +214,9 @@ def by_area(pdf, rest, stored):
             r = subprocess.run(["pdftotext", "-q", "-bbox-layout", "-f", page, "-l", page, pdf, "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
             word = r'<word xMin="([-\d.]+)" yMin="([-\d.]+)" xMax="([-\d.]+)" yMax="([-\d.]+)">(.*?)</word>'
             rows[page] = [[(*(float(x) for x in m[:4]), html.unescape(m[4])) for m in re.findall(word, line)] for line in re.findall(r"(?s)<line\b.*?</line>", r.stdout)]
-        inside = lambda w: box[0] <= (w[0] + w[2]) / 2 <= box[2] and box[1] <= (w[1] + w[3]) / 2 <= box[3]
-        mine = [w for row in rows[page] if any(inside(w) for w in row) for w in row]
-        return "".join(w[4] for w in mine if (w[0] + w[2]) / 2 < box[0]), "".join(w[4] for w in mine if (w[0] + w[2]) / 2 > box[2])
+        # A word of the area's line that reaches past the area stands beside it, be it one piece with the link's own (no spaces: Chinese, "Title[1]").
+        mine = [w for row in rows[page] if any(min(w[2], box[2]) > max(w[0], box[0]) and box[1] <= (w[1] + w[3]) / 2 <= box[3] for w in row) for w in row]
+        return "".join(w[4] for w in mine if w[0] < box[0] - 2), "".join(w[4] for w in mine if w[2] > box[2] + 2)
 
     def wraps(a, b):
         up, low = sorted((a, b), key=lambda x: x[1][1])
@@ -224,11 +225,14 @@ def by_area(pdf, rest, stored):
         if a[2] != b[2] or a[0] != b[0] or not up[3] or not low[3] or not -0.9 * height < b1 - t2 <= height / 2:
             return False
         upper, lower = beside(a[0], up[1]), beside(a[0], low[1])
-        # Right-to-left text leaves a line on the left: by the letters of the two lines, the link's own among
-        # them; where they hold none (a title in English), by what most of the page's letters are.
-        leftward = lambda text: len(re.findall("[\u0590-\u08ff\ufb1d-\ufefc]", text))
-        everything = "".join(w[4] for row in rows[a[0]] for w in row)
-        side = -1 if leftward("".join(upper + lower) + up[3] + low[3]) or 2 * leftward(everything) > sum(c.isalpha() for c in everything) else 1
+        if any(b1 < (w[1] + w[3]) / 2 < t2 and min(w[2], max(r1, r2)) > max(w[0], min(l1, l2)) for row in rows[a[0]] for w in row):
+            return False  # a line of text lies between the two
+        # Right-to-left text leaves a line on the left. Which it is: by most of the letters beside the link on
+        # its two lines; where none stand there, by the link's own, and by the page's where it has both kinds.
+        letters = lambda text: [bool(re.match("[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]", c)) for c in text if c.isalpha()]
+        near, own, everything = letters("".join(upper + lower)), letters(up[3] + low[3]), letters("".join(w[4] for row in rows[a[0]] for w in row))
+        kind = near or (own if len(set(own)) == 1 or near else everything)
+        side = -1 if 2 * sum(kind) > len(kind) else 1
         # Not across another link to the address on either line: an icon's beside its text link.
         level = lambda x, box: x[0] == a[0] and x[2] == a[2] and min(box[3], x[1][3]) - max(box[1], x[1][1]) > min(height, x[1][3] - x[1][1]) / 2
         between = any(x is not up and level(x, up[1]) and (x[1][0] - l1) * side > 0 or x is not low and level(x, low[1]) and (x[1][0] - l2) * side < 0 for x in lines)
@@ -339,7 +343,7 @@ def main():
     # Not by area where pdftohtml gives a link that is no web address of the file's list (a link to another file): it has no area here.
     try:
         placed = by_area(pdf, rest, stored) if {t for _, t in seen} <= listed_addresses else None
-    except ValueError:  # a number in the file that is none
+    except (ValueError, OverflowError):  # a number in the file that is none
         placed = None
     counted = collections.Counter(rest) if placed is None else {}
     worded = lambda at: 0 <= at < len(lines) and any(c.isalnum() for c in lines[at][1])
