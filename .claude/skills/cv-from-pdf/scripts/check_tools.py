@@ -114,12 +114,12 @@ def main():
          how("poppler", manager))
 
     # pypdf: links.py reads where each link lies on the page with it. Without it the links are still listed, less surely.
-    import importlib.util
-    if importlib.util.find_spec("pypdf"):
+    try:
+        import pypdf  # noqa: F401
         print("  ok      pypdf        links.py reads where each link lies with it")
-    else:
+    except Exception:
         print("  absent  pypdf        optional: without it links.py lists links less surely\n"
-              "          -> python3 -m pip install pypdf (in a virtual environment, or with --user, where the system's Python refuses)")
+              "          -> python3 -m pip install pypdf (where the system's Python refuses: in a virtual environment, or the system's own package, python3-pypdf on Debian and Ubuntu)")
 
     # GitHub CLI, only when the repository goes to GitHub
     if not need_github:

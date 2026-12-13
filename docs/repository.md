@@ -24,7 +24,7 @@ The README gives the short version. This page has the details.
   A CV made from the template has them in `.claude/skills/` already.
 - `tools/start-your-cv.sh`: turns a fresh clone into your own repository (see the README).
 - `tools/setup-github.sh`: optional GitHub settings (see below).
-- `tests/`: the template's own checks (`make test`; needs Typst, Poppler and a Git clone).
+- `tests/`: the template's own checks (`make test`; needs Typst, Python 3 with pypdf, Poppler and a Git clone).
   `tests/test_template.py` checks the template and the skills' scripts.
   `tests/test_mutations.py` makes one small change at a time (a digit, a sign, a unit, a range
   turned round) in six languages; the import skill's checking must report each one.

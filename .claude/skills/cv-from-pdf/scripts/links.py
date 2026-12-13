@@ -11,7 +11,8 @@ is a link would lose every address without this. Prints one line per link, from 
 A link is a place on the page: the script reads where each link area lies with the pypdf
 library (`python3 -m pip install pypdf`), and the text inside it with Poppler's pdftotext. Areas to one address that touch on a
 text line (a link bold in part), or run from the end of one line to the start of the next (a
-wrapped link), are one link. A link with no text under it (an icon, a picture) is printed
+wrapped link), are one link. Areas that stand apart on a line are listed as separate links,
+with a NOTE: they can be an icon's link and its text's, or one link cut at a fixed space. A link with no text under it (an icon, a picture) is printed
 with "(no text: an icon or image)".
 
 Where the areas cannot be read (pypdf is not installed, an encrypted file, a turned page), and for a file that holds
@@ -32,7 +33,7 @@ then gives the form the file stores, which is the one to type.
     links.py --addresses FILE.pdf
 
 prints each address once, as stored, one a line and sorted: compare two files with it.
-Standard library only.
+Standard library, and pypdf where it is installed.
 """
 import collections
 import unicodedata
@@ -117,9 +118,11 @@ def link_areas(pdf):
             return None
         areas = []
         for number, page in enumerate(reader.pages, 1):
-            for link in (x.get_object() for x in page.get("/Annots") or []):
+            for link in (x.get_object() for x in (page["/Annots"] if "/Annots" in page else [])):
                 action = link.get("/A").get_object() if link.get("/Subtype") == "/Link" and link.get("/A") is not None else {}
                 stored = action.get("/URI")
+                if action.get("/S") in ("/GoToR", "/Launch"):
+                    return None  # a link to another file: pdfinfo does not list it, the earlier listing shows it
                 if stored is None:
                     continue  # no link, or a jump inside the document
                 if page.rotation % 360:
@@ -143,7 +146,7 @@ def by_area(pdf, rest, stored):
     (a link bold in part; a browser's two areas for a linked image), or where a text link
     runs from the end of one line to the start of the next."""
     areas = link_areas(pdf)
-    if not areas or not shutil.which("pdftotext"):
+    if not areas:
         return None
     whole = subprocess.run(["pdftotext", "-q", pdf, "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
     if re.search("[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]", whole):
@@ -205,14 +208,16 @@ def by_area(pdf, rest, stored):
     lines = []
     for group in joined(areas, on_a_line):
         box = (min(a[1][0] for a in group), min(a[1][1] for a in group), max(a[1][2] for a in group), max(a[1][3] for a in group))
-        # A point in, but not at the foot, where a last line can stand on the edge: the stop beside a link, or a letter of the line above, is not its text. Not for a low area, which would lose its own.
-        inner = tuple(x + d if box[at + 2] - box[at] >= (12 if at else 3) else x for x, d, at in zip(box, (1, 1, -1, 0), (0, 1, 0, 1)))
+        # A point in, but not at the foot, where a last line can stand on the edge: the stop beside a link, or a letter of the line above, is not its text. Not for an area under three points.
+        inner = tuple(x + d if box[at + 2] - box[at] >= 3 else x for x, d, at in zip(box, (1, 1, -1, 0), (0, 1, 0, 1)))
         lines.append((group[0][0], box, group[0][2], read(group[0][0], inner) or read(group[0][0], box)))
     links = []
     for group in joined(lines, wraps):
         group.sort(key=lambda x: x[1][1])
         links.append((int(group[0][0]), group[0][1][1], group[0][1][0], " ".join(x[3] for x in group).strip(), group[0][2]))
-    return [(str(page), text, u) for page, _, _, text, u in sorted(links)]
+    # Two links to one address side by side with a gap can be one link the maker cut at a fixed space: main says so.
+    beside_one = sum(any(x is not y and x[0] == y[0] and x[2] == y[2] and min(x[1][3], y[1][3]) - max(x[1][1], y[1][1]) > min(x[1][3] - x[1][1], y[1][3] - y[1][1]) / 2 for y in lines) for x in lines)
+    return [(str(page), text, u) for page, _, _, text, u in sorted(links)], beside_one
 
 
 def as_stored(u, stored):
@@ -309,6 +314,7 @@ def main():
         placed = by_area(pdf, rest, stored) if {t for _, t in seen} <= listed_addresses else None
     except (ValueError, OverflowError):  # a number in the file that is none
         placed = None
+    placed, beside_one = placed or (None, 0)
     counted = collections.Counter(rest) if placed is None else {}
     worded = lambda at: 0 <= at < len(lines) and any(c.isalnum() for c in lines[at][1])
     for key in [k for k in counted if shown[k] > 1]:
@@ -342,9 +348,15 @@ def main():
         if 0 < shown[(page, u)] and max(listed_here, text_lines + more) < times:
             print(f"page {page}   (this page has {times} link areas to this address, {listed_here} listed: one link in pieces (bold in part, wrapped), "
                   f"or more links to it, such as an icon's: look at the page)  ->  {u}")
+    if beside_one:
+        print(f"NOTE: {beside_one} of the lines above are links to an address with another link to it beside them on the same text line: "
+              "two links (an icon's and its text's), or one link that the file holds in two pieces (cut at a fixed space). Look at the page.")
     if placed is None and found:
-        import importlib.util
-        why = "could not be read from this file with certainty (or it holds right-to-left text)" if importlib.util.find_spec("pypdf") else "was not read: the pypdf library is not installed (`python3 -m pip install pypdf`)"
+        try:
+            import pypdf  # noqa: F401
+            why = "could not be read from this file with certainty (or it holds right-to-left text)"
+        except Exception:
+            why = "was not read: the pypdf library is not installed (`python3 -m pip install pypdf`)"
         print(f"NOTE: where each link lies on the page {why}, so the lines above go by the text Poppler gives "
               "each link: a line can hold a word that stands beside the link, and one link can come as two lines. Check them against the page.")
     if not found and not text_found:
