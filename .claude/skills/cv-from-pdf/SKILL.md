@@ -143,8 +143,8 @@ Then note what makes this original unusual, and read the matching part of
 ## 2. Create the repository
 
 **Find the template.** Inside a clone of the template, its origin is the template
-(`git remote get-url origin`); a clone with no origin (a copy on this computer) is itself the
-template, by its path. Otherwise use the repository this skill is published from,
+(`git remote get-url origin`); a clone with no origin that has a `main` branch (a copy on this
+computer) is itself the template, by its path. Otherwise use the repository this skill is published from,
 `https://github.com/brainwreckdev/honest-cv`, unless the user names their own copy. A
 repository whose `cv.typ` is somebody's CV is never the template (started from one, the new
 repository's first commit would hold that person's CV): there, use the published one.
@@ -169,7 +169,8 @@ host's no-reply address. If they want another one for this CV, or Git has none y
 here in the new folder, not with `--global`. If the name is not the name on the CV and the
 user called it their own CV, say that with it: it is a sign of stage 1's "not the user's own
 CV". With nobody there to answer (a run started without a person), go on only for a local
-repository, with the identity as it is, and make the question the first thing in the hand-over.
+repository, with the identity as it is (Git has none: stop), and open the hand-over with the
+question, beside what stage 1 says to tell first.
 When they are content with it:
 
 ```bash
