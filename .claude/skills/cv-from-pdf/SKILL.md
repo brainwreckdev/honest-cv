@@ -169,8 +169,8 @@ host's no-reply address. If they want another one for this CV, or Git has none y
 here in the new folder, not with `--global`. If the name is not the name on the CV and the
 user called it their own CV, say that with it: it is a sign of stage 1's "not the user's own
 CV". With nobody there to answer (a run started without a person), go on only for a local
-repository, with the identity as it is (Git has none: stop), and open the hand-over with the
-question, beside what stage 1 says to tell first.
+repository, with the identity as it is (Git has none: stop), and open the hand-over and the
+pull request's text with the question, beside what stage 1 says to tell first.
 When they are content with it:
 
 ```bash

@@ -24,7 +24,8 @@ reworded, nothing moved to a different job. These changes are meant and
 are not findings: two columns read as one, the wide column first; the person's own phone, email
 and links that ORIGINAL prints only elsewhere (not on the name or inside an entry or a sentence),
 and a place or address not under the name already that stood alone with them, standing under the
-name; a contact heading with nothing left under it gone; the template's own page footer (the
+name; a contact heading with nothing left under it gone; a closing line of the page (a consent
+clause, a signature) standing last; the template's own page footer (the
 name, the word ORIGINAL calls itself, the page number); a line ORIGINAL repeats at the top or
 foot of its pages (its name, a page number, a date, its maker's line) left out, but not a contact
 detail printed only there; section headings typed in ordinary case where ORIGINAL
