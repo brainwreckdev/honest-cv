@@ -143,7 +143,8 @@ Then note what makes this original unusual, and read the matching part of
 ## 2. Create the repository
 
 **Find the template.** Inside a clone of the template, its origin is the template
-(`git remote get-url origin`). Otherwise use the repository this skill is published from,
+(`git remote get-url origin`); a clone with no origin (a copy on this computer) is itself the
+template, by its path. Otherwise use the repository this skill is published from,
 `https://github.com/brainwreckdev/honest-cv`, unless the user names their own copy. A
 repository whose `cv.typ` is somebody's CV is never the template (started from one, the new
 repository's first commit would hold that person's CV): there, use the published one.
@@ -155,7 +156,7 @@ if you cannot tell), not inside the template's clone or any other repository
 ```bash
 set -e                            # stop at the first command that fails
 cd WHERE_THE_NEW_FOLDER_GOES
-git clone --depth 1 TEMPLATE_URL NAME     # a template on this computer: file:///path/to/it
+git clone --depth 1 --branch main TEMPLATE_URL NAME     # a template on this computer: file:///path/to/it
 cd NAME
 git rev-parse --short HEAD        # note it: the pull request says which template commit this CV started from
 git -c user.useConfigOnly=true var GIT_AUTHOR_IDENT   # whose name and address the first commit will carry
@@ -165,7 +166,11 @@ git -c user.useConfigOnly=true var GIT_AUTHOR_IDENT   # whose name and address t
 identity of the person at this computer, which may not be the CV's owner, and a personal
 address stays in the history for good; if the repository may ever be public, suggest their
 host's no-reply address. If they want another one for this CV, or Git has none yet, set it
-here in the new folder, not with `--global`. When they are content with it:
+here in the new folder, not with `--global`. If the name is not the name on the CV and the
+user called it their own CV, say that with it: it is a sign of stage 1's "not the user's own
+CV". With nobody there to answer (a run started without a person), go on only for a local
+repository, with the identity as it is, and make the question the first thing in the hand-over.
+When they are content with it:
 
 ```bash
 cd WHERE_THE_NEW_FOLDER_GOES/NAME && CV_START_YES=1 tools/start-your-cv.sh
