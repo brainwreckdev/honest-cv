@@ -4,7 +4,7 @@
     python3 tests/test_template.py        (or: make test)
     python3 tests/test_template.py links number_order      (only the groups whose function names hold these words)
 
-Needs Typst and Poppler, like the build, and a Git clone (not a downloaded archive). It works in a temporary folder and prints one line
+Needs Typst and Poppler, like the build, the pypdf library, and a Git clone (not a downloaded archive). It works in a temporary folder and prints one line
 per check; the exit status is 1 if any failed.
 """
 import collections
@@ -978,26 +978,75 @@ def test_links(tmp):
     check("links.py lists a link on another page beside a wrapped link to the same address", "page 2" in r.stdout and "2 link(s)" in r.stdout)
     ls = lambda body: subprocess.run([sys.executable, os.path.join(SCRIPTS, "links.py"), en(body)], capture_output=True, text=True).stdout
     icon = '#link("https://example.org/x")[#box(image("icons/classic/link.svg", width: 12pt))]'
-    out = ls('#set text(dir: rtl, lang: "he")\n\u05d0\u05ea\u05e8: #link("https://example.org/x")[example.org/profile] \u05d5\u05d2\u05dd #link("https://example.org/y")[\u05d3\u05e3 \u05d4\u05d1\u05d9\u05ea]')
-    check("links.py does not list the space of a link in right-to-left text as an icon's link", "no text" not in out and "2 link(s)." in out and "example.org/profile" in out)
-    out = ls('#set text(dir: rtl, lang: "ar")\n\u0627\u0644\u0645\u0648\u0642\u0639: #link("https://example.org/x")[example.org/profile]\n\n\u0627\u0644\u0628\u0631\u064a\u062f: #link("mailto:a@example.org")[a\\@example.org]')
-    check("... nor the colon beside it as a link", '":"' not in out and "2 link(s)." in out and "a@example.org" in out)
-    out = ls('#set text(dir: rtl, lang: "he")\n\u05d0\u05ea\u05e8: #link("https://example.org/x")[\u2197] \u05d5\u05d2\u05dd')
-    check("... and keeps a link that stands on a sign, and the line without text beside it: either can be the link", '"\u2197"' in out and "no text" in out and '":"' not in out)
-    out = ls('#set text(dir: rtl, lang: "he")\n\u05d0\u05ea\u05e8: #link("https://example.org/x")[example.org/profile] \u05d5\u05d2\u05dd #link("https://example.org/x")[\\#] \u05d5\u05d2\u05dd')
-    check("... also beside a worded link to the same address", '"#"' in out and "example.org/profile" in out and "no text" in out and '":"' not in out)
+    long = "a link text that is long enough to be certain to wrap over two lines of the page, with a few more words to be sure of it"
     out = ls('Start ' + icon + ' #link("https://example.org/x")[*Google* _Scholar_] end.')
-    check("links.py says so when the file has more link areas to an address than it lists: an icon's link beside a link in pieces", "4 link areas" in out and "1 listed" in out and "icon" in out and "1 link(s)." in out)
-    out = ls('Start ' + icon + ' #link("https://example.org/x")[Scholar] end. #link("https://example.org/y")[Other]')
-    check("... and not where the \"one more link\" line already makes up the number", "link areas" not in out and "one more link" in out and "3 link(s)." in out)
+    check("links.py lists a link by its area on the page: an icon's link beside a link that is bold in part are two links", '"Google Scholar"' in out and "no text" in out and "2 link(s)." in out)
     out = ls('Start #link("https://example.org/x")[Scholar] and also #link("https://example.org/x")[Profile] ' + icon + ' end.')
+    check("... two links and an icon's to one address are three", '"Scholar"' in out and '"Profile"' in out and "no text" in out and "3 link(s)." in out and "Look at the page: https://example.org/x" in out)
+    out = ls('Start ' + icon + ' #link("https://example.org/x")[*bold* ' + long + '] end.')
+    check("... a link that wraps and is bold in part is one link, whole, beside the icon's", '"bold ' + long + '"' in out and "no text" in out and "2 link(s)." in out)
+    out = ls('#set text(dir: rtl, lang: "he")\n\u05d0\u05ea\u05e8: #link("https://example.org/x")[example.org/profile] \u05d5\u05d2\u05dd #link("https://example.org/y")[\u05d3\u05e3 \u05d4\u05d1\u05d9\u05ea]')
+    check("... a file with right-to-left letters is listed the earlier way, and says so", "could not be read" in out and "2 link(s)." in out)
+    out = ls('#link("https://example.org/x")[#block(width: 100%)[First line of a block #link("https://example.org/y")[inner link] and more \\ second line of it]]')
+    check("... a link that lies inside another's area has its own text", '"inner link"  ->  https://example.org/y' in out and "First line of a block" in out and "second line of it" in out and "not found" not in out and "2 link(s)." in out)
+
+    # Files written by hand, as other makers write them: Typst writes every link the same plain way.
+    def made(page="", pages="/MediaBox [0 0 612 792]", link="/Rect [105 696 132 712] /A << /S /URI /URI (https://example.org/b) >>", more=(), above=b"", words=b"Alpha Beta Gamma"):
+        text = above + b"BT /F1 12 Tf 72 700 Td (" + words + b") Tj ET"
+        objs = ["<< /Type /Catalog /Pages 2 0 R >>", f"<< /Type /Pages /Kids [3 0 R] /Count 1 {pages} >>",
+                f"<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R /Annots [6 0 R] {page} >>",
+                f"<< /Length {len(text)} >>\nstream\n{text.decode()}\nendstream", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+                f"<< /Type /Annot /Subtype /Link /Border [0 0 0] {link} >>", *more]
+        data, at = b"%PDF-1.4\n", []
+        for n, o in enumerate(objs, 1):
+            at.append(len(data))
+            data += f"{n} 0 obj\n{o}\nendobj\n".encode()
+        data += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode() + b"".join(f"{x:010} 00000 n \n".encode() for x in at) + f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{len(data)}\n%%EOF\n".encode()
+        path = os.path.join(tmp, "made.pdf")
+        open(path, "wb").write(data)
+        return subprocess.run([sys.executable, os.path.join(SCRIPTS, "links.py"), path], capture_output=True, text=True).stdout
+    only = lambda out: '"Beta"' in out and "1 link(s)." in out and "NOTE" not in out
+    check("links.py reads a link's own word in a PDF written by hand", only(made()))
+    check("... with a crop box smaller than the page", only(made(page="/CropBox [60 60 500 740]")))
+    check("... with a page box that does not start at zero, kept in an object of its own", only(made(pages="/MediaBox 7 0 R", more=["[50 50 662 842]"])))
+    check("... with the rectangle's corners the other way round", only(made(link="/Rect [132 712 105 696] /A << /S /URI /URI (https://example.org/b) >>")))
+    out = made(link="/Rect [105 696 132 712] /A 7 0 R", more=["<< /S /URI /URI 8 0 R >>", "(https://example.org/b)"])
+    check("... with the address in objects of its own, as macOS writes it", '"Beta"' in out and "1 link(s)." in out and "lies on the page" not in out)
+    out = made(link="/Rect [105 696 132 712] /A 7 0 R", more=["<< /S /URI /URI 8 0 R >>", "(www.example.org)"])
+    check("... and so with an address stored without http://", '"Beta"' in out and "1 link(s)." in out and "lies on the page" not in out)
+    check("... and not the words of a line set close above, within the top of the link's area", only(made(link="/Rect [105 696 132 714] /A << /S /URI /URI (https://example.org/b) >>", above=b"BT /F1 12 Tf 72 710 Td (Upper words above) Tj ET ")))
+    check("... nor of one closer still, a third of a line off", only(made(above=b"BT /F1 12 Tf 72 708 Td (Upper words above) Tj ET ")))
+    out = made(link="/Rect [72 696 83 712] /A << /S /URI /URI (https://example.org/b) >>", above=b"BT /F1 12 Tf 72 708 Td (Upper words above) Tj ET ", words=b"in")
+    check("... nor above a link of two letters alone on its line", '"in"' in out and "1 link(s)." in out)
+    out = made(page="/Rotate 90")
+    check("... and a turned page is listed the earlier way, and says so", "could not be read" in out and "1 link(s)." in out)
+    nolib = os.path.join(tmp, "nolib")
+    os.makedirs(nolib)
+    open(os.path.join(nolib, "pypdf.py"), "w").write("raise ImportError('no pypdf here')\n")
+
+    def unread(body):  # the same file where pypdf is not there to read the link areas
+        path = os.path.join(tmp, "unread.pdf")
+        shutil.copy(en(body), path)
+        return subprocess.run([sys.executable, os.path.join(SCRIPTS, "links.py"), path], capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=nolib)).stdout
+    out = unread('#set text(dir: rtl, lang: "he")\n\u05d0\u05ea\u05e8: #link("https://example.org/x")[example.org/profile] \u05d5\u05d2\u05dd #link("https://example.org/y")[\u05d3\u05e3 \u05d4\u05d1\u05d9\u05ea]')
+    check("Where the link areas cannot be read, links.py goes by Poppler's text: it does not list the space of a link in right-to-left text as an icon's link", "no text" not in out and "2 link(s)." in out and "example.org/profile" in out and "pypdf library is not installed" in out)
+    out = unread('#set text(dir: rtl, lang: "ar")\n\u0627\u0644\u0645\u0648\u0642\u0639: #link("https://example.org/x")[example.org/profile]\n\n\u0627\u0644\u0628\u0631\u064a\u062f: #link("mailto:a@example.org")[a\\@example.org]')
+    check("... nor the colon beside it as a link", '":"' not in out and "2 link(s)." in out and "a@example.org" in out)
+    out = unread('#set text(dir: rtl, lang: "he")\n\u05d0\u05ea\u05e8: #link("https://example.org/x")[\u2197] \u05d5\u05d2\u05dd')
+    check("... and keeps a link that stands on a sign, and the line without text beside it: either can be the link", '"\u2197"' in out and "no text" in out and '":"' not in out)
+    out = unread('#set text(dir: rtl, lang: "he")\n\u05d0\u05ea\u05e8: #link("https://example.org/x")[example.org/profile] \u05d5\u05d2\u05dd #link("https://example.org/x")[\\#] \u05d5\u05d2\u05dd')
+    check("... also beside a worded link to the same address", '"#"' in out and "example.org/profile" in out and "no text" in out and '":"' not in out)
+    out = unread('Start ' + icon + ' #link("https://example.org/x")[*Google* _Scholar_] end.')
+    check("links.py says so when the file has more link areas to an address than it lists: an icon's link beside a link in pieces", "4 link areas" in out and "1 listed" in out and "icon" in out and "1 link(s)." in out)
+    out = unread('Start ' + icon + ' #link("https://example.org/x")[Scholar] end. #link("https://example.org/y")[Other]')
+    check("... and not where the \"one more link\" line already makes up the number", "link areas" not in out and "one more link" in out and "3 link(s)." in out)
+    out = unread('Start #link("https://example.org/x")[Scholar] and also #link("https://example.org/x")[Profile] ' + icon + ' end.')
     areas, lines_x = 3, out.count("->  https://example.org/x")
     check("... and where that line does not make up the number: two links and an icon's to one address", ("link areas" in out) == (lines_x - out.count("link areas") < areas))
     check("... with the number of lines listed", "link areas" not in out or f"3 link areas to this address, {lines_x - 1} listed" in out)
-    long = "a link text that is long enough to be certain to wrap over two lines of the page, with a few more words to be sure of it"
-    out = ls('Start #link("https://example.org/x")[' + long + '] end.')
+    out = unread('Start #link("https://example.org/x")[' + long + '] end.')
     check("... and not for a link that only wraps over two lines", "link areas" not in out and "1 link(s)." in out)
-    out = ls('Start ' + icon + ' #link("https://example.org/x")[*bold* ' + long + '] end.')
+    out = unread('Start ' + icon + ' #link("https://example.org/x")[*bold* ' + long + '] end.')
     check("... but still for a link that wraps and is bold in part, an icon's link beside it", "link areas" in out)
     import links as links_py
     check("links.py keeps a character that does not print in an address, as %XX", links_py.address("https://example.org/a\u200cb c") == "https://example.org/a%E2%80%8Cb%20c")

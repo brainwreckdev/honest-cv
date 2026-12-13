@@ -16,14 +16,15 @@ The README gives the short version. This page has the details.
 - `compare/`: the before/after comparison in a pull request's preview.
 - `AGENTS.md`, `.claude/skills/`: the assistant's rules and procedures. The two skills are
   plain Markdown with a few Python scripts; the scripts need Python 3 and Poppler (one
-  package; it has `pdftotext`, `pdftohtml`, `pdftoppm`, `pdfinfo`, `pdffonts` and `pdfdetach`).
+  package; it has `pdftotext`, `pdftohtml`, `pdftoppm`, `pdfinfo`, `pdffonts` and `pdfdetach`). `links.py` also uses the Python library pypdf where it is
+  installed (`python3 -m pip install pypdf`), to read where each link lies on the page.
 - `.agents/skills`: a link to `.claude/skills`, where Codex and Antigravity look for skills
   (see "Assistants" below).
 - `.claude-plugin/`: lets Claude Code install the two skills from the template as a plugin.
   A CV made from the template has them in `.claude/skills/` already.
 - `tools/start-your-cv.sh`: turns a fresh clone into your own repository (see the README).
 - `tools/setup-github.sh`: optional GitHub settings (see below).
-- `tests/`: the template's own checks (`make test`; needs Typst, Poppler and a Git clone).
+- `tests/`: the template's own checks (`make test`; needs Typst, Python 3 with pypdf, Poppler and a Git clone).
   `tests/test_template.py` checks the template and the skills' scripts.
   `tests/test_mutations.py` makes one small change at a time (a digit, a sign, a unit, a range
   turned round) in six languages; the import skill's checking must report each one.
