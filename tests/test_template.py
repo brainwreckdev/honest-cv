@@ -1018,8 +1018,6 @@ def test_links(tmp):
     check("... nor of one closer still, a third of a line off", only(made(above=b"BT /F1 12 Tf 72 708 Td (Upper words above) Tj ET ")))
     out = made(link="/Rect [72 696 83 712] /A << /S /URI /URI (https://example.org/b) >>", above=b"BT /F1 12 Tf 72 708 Td (Upper words above) Tj ET ", words=b"in")
     check("... nor above a link of two letters alone on its line", '"in"' in out and "1 link(s)." in out)
-    out = made(link="/Rect [72 696 104 712] /A << /S /URI /URI (https://example.org/b) >>", words=b"Q & A")
-    check("... and words of one letter keep the spaces between them", '"Q & A"' in out)
     out = made(page="/Rotate 90")
     check("... and a turned page is listed the earlier way, and says so", "could not be read" in out and "1 link(s)." in out)
     nolib = os.path.join(tmp, "nolib")

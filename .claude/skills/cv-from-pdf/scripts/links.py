@@ -17,7 +17,7 @@ an icon's link and its text's, or one link in pieces (cut at a fixed space, wrap
 column set close to it). A link with no text under it (an icon, a picture) is printed
 with "(no text: an icon or image)".
 
-Where the areas cannot be read (pypdf is not installed, an encrypted file, a turned page, a link to another file, areas other than the links Poppler lists), and for a file that holds
+Where the areas cannot be read (pypdf is not installed, an encrypted file, a turned page, a jump inside the document, areas other than the links Poppler lists), and for a file that holds
 right-to-left letters, a NOTE says so, and the listing goes by the text Poppler's pdftohtml gives each link, which is less sure. The text is
 then the run of words the link sits in, so it can hold a neighbouring word or two ("[DOI]
 [PDF]" for a link on "[PDF]" alone); a link the text has no place for is printed as "page 2
@@ -169,14 +169,10 @@ def by_area(pdf, rest, stored):
 
     def read(page, box):
         left, top, right, bottom = (round(x * 2) + (at in (1, 3)) * (round(x * 2) < x * 2) for at, x in enumerate(box))  # in half points: read finer, pdftotext takes a raised figure for a line of its own
-        def run(*how):
-            r = subprocess.run(["pdftotext", "-q", *how, "-f", page, "-l", page, "-r", "144", "-x", str(left), "-y", str(top),
-                                "-W", str(max(right - left, 1)), "-H", str(max(bottom - top, 1)), pdf, "-"],
-                               capture_output=True, text=True, encoding="utf-8", errors="replace")
-            return " ".join("".join(c for c in r.stdout if c.isprintable() or c.isspace()).split())
-        text = run()
-        raw = run("-raw") if 1 < len(text) and " " not in text else ""  # words of one letter alone ("R & D") come out as one word otherwise
-        return raw if raw.replace(" ", "") == text and len(raw) == 2 * len(text) - 1 else text
+        r = subprocess.run(["pdftotext", "-q", "-f", page, "-l", page, "-r", "144", "-x", str(left), "-y", str(top),
+                            "-W", str(max(right - left, 1)), "-H", str(max(bottom - top, 1)), pdf, "-"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        return " ".join("".join(c for c in r.stdout if c.isprintable() or c.isspace()).split())
 
     def joined(items, same):  # the items put into groups, two in one where `same` says so
         groups = []
