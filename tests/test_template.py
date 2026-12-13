@@ -1015,6 +1015,7 @@ def test_links(tmp):
     out = made(link="/Rect [105 696 132 712] /A 7 0 R", more=["<< /S /URI /URI 8 0 R >>", "(www.example.org)"])
     check("... and so with an address stored without http://", '"Beta"' in out and "1 link(s)." in out and "lies on the page" not in out)
     check("... and not the words of a line set close above, within the top of the link's area", only(made(link="/Rect [105 696 132 714] /A << /S /URI /URI (https://example.org/b) >>", above=b"BT /F1 12 Tf 72 710 Td (Upper words above) Tj ET ")))
+    check("... nor of one closer still, a third of a line off", only(made(above=b"BT /F1 12 Tf 72 708 Td (Upper words above) Tj ET ")))
     out = made(page="/Rotate 90")
     check("... and a turned page is listed the earlier way, and says so", "could not be read" in out and "1 link(s)." in out)
     nolib = os.path.join(tmp, "nolib")
