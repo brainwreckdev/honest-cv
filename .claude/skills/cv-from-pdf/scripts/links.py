@@ -14,8 +14,8 @@ text line (a link bold in part), or run from the end of one line to the start of
 wrapped link), are one link. A link with no text under it (an icon, a picture) is printed
 with "(no text: an icon or image)".
 
-Where the areas cannot be read (an encrypted file, a turned page) a NOTE says so, and the
-listing goes by the text Poppler's pdftohtml gives each link, which is less sure. The text is
+Where the areas cannot be read (an encrypted file, a turned page), and for a file that holds
+right-to-left letters, a NOTE says so, and the listing goes by the text Poppler's pdftohtml gives each link, which is less sure. The text is
 then the run of words the link sits in, so it can hold a neighbouring word or two ("[DOI]
 [PDF]" for a link on "[PDF]" alone); a link the text has no place for is printed as "page 2
 (text not found: an image, or look at the page)"; in right-to-left text a link's space or
@@ -159,7 +159,7 @@ def link_areas(pdf):
             if not re.search(rb"/Subtype\s*/Link\b", link):
                 continue
             action = re.search(rb"/A\s+(\d+)\s+\d+\s+R", link)
-            rect, address_ = re.search(rb"/Rect\s*" + numbers, link), uris(objs.get(int(action.group(1)), b"") if action else link)
+            rect, address_ = re.search(rb"/Rect\s*" + numbers, link), uris(re.sub(rb"(/URI)\s+(\d+)\s+\d+\s+R", lambda m: m.group(1) + objs.get(int(m.group(2)), b""), objs.get(int(action.group(1)), b"") if action else link))
             if not address_:
                 continue  # a jump inside the document
             if not rect or not box:
@@ -173,18 +173,24 @@ def by_area(pdf, rest, stored):
     """The links, one for each place on the page that is linked: [(page, text, address)], or
     None where the file's link areas cannot be read or are not the ones `pdfinfo -url` lists
     (`rest`). The text of a link is what pdftotext reads inside its area, so a word beside
-    the link is not taken for it, and right-to-left text comes in reading order.
+    the link is not taken for it. None too for a file with right-to-left letters: which end of
+    a line a link leaves by is not worked out here.
     Areas to one address are one link where they touch or lie over each other on a text line
     (a link bold in part; a browser's two areas for a linked image), or where a text link
     runs from the end of one line to the start of the next."""
     areas = link_areas(pdf)
     if not areas or not shutil.which("pdftotext"):
         return None
+    whole = subprocess.run(["pdftotext", "-q", pdf, "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+    if re.search("[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]", whole):
+        return None
     names = {as_stored(u, stored): u for _, u in rest}  # as Poppler lists an address, by its stored form
     areas = [(str(page), box, names.get(address(u))) for page, box, u in areas]
     if collections.Counter((page, u) for page, _, u in areas) != collections.Counter(rest):
         return None
     areas = [a for a in areas if a[1][2] > a[1][0] and a[1][3] > a[1][1]]  # an area of no width holds no text: no link to list
+    if not areas:
+        return None
 
     def read(page, box):
         left, top, right, bottom = (round(x * 2) + (at == 3) * (round(x * 2) < x * 2) for at, x in enumerate(box))  # in half points: read finer, pdftotext takes a raised figure for a line of its own
@@ -227,16 +233,10 @@ def by_area(pdf, rest, stored):
         upper, lower = beside(a[0], up[1]), beside(a[0], low[1])
         if any(b1 < (w[1] + w[3]) / 2 < t2 and min(w[2], max(r1, r2)) > max(w[0], min(l1, l2)) for row in rows[a[0]] for w in row):
             return False  # a line of text lies between the two
-        # Right-to-left text leaves a line on the left. Which it is: by most of the letters beside the link on
-        # its two lines; where none stand there, by the link's own, and by the page's where it has both kinds.
-        letters = lambda text: [bool(re.match("[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]", c)) for c in text if c.isalpha()]
-        near, own, everything = letters("".join(upper + lower)), letters(up[3] + low[3]), letters("".join(w[4] for row in rows[a[0]] for w in row))
-        kind = near or (own if len(set(own)) == 1 or near else everything)
-        side = -1 if 2 * sum(kind) > len(kind) else 1
         # Not across another link to the address on either line: an icon's beside its text link.
         level = lambda x, box: x[0] == a[0] and x[2] == a[2] and min(box[3], x[1][3]) - max(box[1], x[1][1]) > min(height, x[1][3] - x[1][1]) / 2
-        between = any(x is not up and level(x, up[1]) and (x[1][0] - l1) * side > 0 or x is not low and level(x, low[1]) and (x[1][0] - l2) * side < 0 for x in lines)
-        return not (between or upper[side > 0] or lower[side < 0])
+        between = any(x is not up and level(x, up[1]) and x[1][0] > l1 or x is not low and level(x, low[1]) and x[1][0] < l2 for x in lines)
+        return not (between or upper[1] or lower[0])
 
     lines = []
     for group in joined(areas, on_a_line):
@@ -343,7 +343,7 @@ def main():
     # Not by area where pdftohtml gives a link that is no web address of the file's list (a link to another file): it has no area here.
     try:
         placed = by_area(pdf, rest, stored) if {t for _, t in seen} <= listed_addresses else None
-    except (ValueError, OverflowError):  # a number in the file that is none
+    except (ValueError, OverflowError, RecursionError):  # a number in the file that is none
         placed = None
     counted = collections.Counter(rest) if placed is None else {}
     worded = lambda at: 0 <= at < len(lines) and any(c.isalnum() for c in lines[at][1])
@@ -379,7 +379,7 @@ def main():
             print(f"page {page}   (this page has {times} link areas to this address, {listed_here} listed: one link in pieces (bold in part, wrapped), "
                   f"or more links to it, such as an icon's: look at the page)  ->  {u}")
     if placed is None and found:
-        print("NOTE: where each link lies on the page could not be read from this file with certainty, so the lines above go by the text Poppler gives "
+        print("NOTE: where each link lies on the page could not be read from this file with certainty (or it holds right-to-left text), so the lines above go by the text Poppler gives "
               "each link: a line can hold a word that stands beside the link, and one link can come as two lines. Check them against the page.")
     if not found and not text_found:
         print("No links, and no text either (a scan, or text drawn as shapes): read the addresses on the page images.")

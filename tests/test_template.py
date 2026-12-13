@@ -986,7 +986,7 @@ def test_links(tmp):
     out = ls('Start ' + icon + ' #link("https://example.org/x")[*bold* ' + long + '] end.')
     check("... a link that wraps and is bold in part is one link, whole, beside the icon's", '"bold ' + long + '"' in out and "no text" in out and "2 link(s)." in out)
     out = ls('#set text(dir: rtl, lang: "he")\n\u05d0\u05ea\u05e8: #link("https://example.org/x")[example.org/profile] \u05d5\u05d2\u05dd #link("https://example.org/y")[\u05d3\u05e3 \u05d4\u05d1\u05d9\u05ea]')
-    check("... right-to-left text comes in reading order, without the colon or the space beside it", '"example.org/profile"' in out and '"\u05d3\u05e3 \u05d4\u05d1\u05d9\u05ea"' in out and "2 link(s)." in out)
+    check("... a file with right-to-left letters is listed the earlier way, and says so", "could not be read" in out and "2 link(s)." in out)
     out = ls('#link("https://example.org/x")[#block(width: 100%)[First line of a block #link("https://example.org/y")[inner link] and more \\ second line of it]]')
     check("... a link that lies inside another's area has its own text", '"inner link"  ->  https://example.org/y' in out and "First line of a block" in out and "second line of it" in out and "not found" not in out and "2 link(s)." in out)
 
