@@ -11,8 +11,10 @@ is a link would lose every address without this. Prints one line per link, from 
 A link is a place on the page: the script reads where each link area lies with the pypdf
 library (`python3 -m pip install pypdf`), and the text inside it with Poppler's pdftotext. Areas to one address that touch on a
 text line (a link bold in part), or run from the end of one line to the start of the next (a
-wrapped link), are one link. Areas that stand apart on a line are listed as separate links,
-with a NOTE: they can be an icon's link and its text's, or one link cut at a fixed space. A link with no text under it (an icon, a picture) is printed
+wrapped link), are one link. Areas that stand apart on a line, or on following lines without
+being a plain wrap, are listed as separate links, and a NOTE names their address: they can be
+an icon's link and its text's, or one link in pieces (cut at a fixed space, wrapped beside a
+column set close to it). A link with no text under it (an icon, a picture) is printed
 with "(no text: an icon or image)".
 
 Where the areas cannot be read (pypdf is not installed, an encrypted file, a turned page), and for a file that holds
@@ -120,8 +122,8 @@ def link_areas(pdf):
         for number, page in enumerate(reader.pages, 1):
             for link in (x.get_object() for x in (page["/Annots"] if "/Annots" in page else [])):
                 action = link.get("/A").get_object() if link.get("/Subtype") == "/Link" and link.get("/A") is not None else {}
-                stored = action.get("/URI")
-                if action.get("/S") in ("/GoToR", "/Launch"):
+                stored = action["/URI"] if "/URI" in action else None
+                if "/S" in action and action["/S"] in ("/GoToR", "/Launch"):
                     return None  # a link to another file: pdfinfo does not list it, the earlier listing shows it
                 if stored is None:
                     continue  # no link, or a jump inside the document
@@ -146,7 +148,7 @@ def by_area(pdf, rest, stored):
     (a link bold in part; a browser's two areas for a linked image), or where a text link
     runs from the end of one line to the start of the next."""
     areas = link_areas(pdf)
-    if not areas:
+    if not areas or not shutil.which("pdftotext"):
         return None
     whole = subprocess.run(["pdftotext", "-q", pdf, "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
     if re.search("[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]", whole):
@@ -211,13 +213,19 @@ def by_area(pdf, rest, stored):
         # A point in, but not at the foot, where a last line can stand on the edge: the stop beside a link, or a letter of the line above, is not its text. Not for an area under three points.
         inner = tuple(x + d if box[at + 2] - box[at] >= 3 else x for x, d, at in zip(box, (1, 1, -1, 0), (0, 1, 0, 1)))
         lines.append((group[0][0], box, group[0][2], read(group[0][0], inner) or read(group[0][0], box)))
-    links = []
-    for group in joined(lines, wraps):
+    links, groups = [], joined(lines, wraps)
+    for group in groups:
         group.sort(key=lambda x: x[1][1])
         links.append((int(group[0][0]), group[0][1][1], group[0][1][0], " ".join(x[3] for x in group).strip(), group[0][2]))
-    # Two links to one address side by side with a gap can be one link the maker cut at a fixed space: main says so.
-    beside_one = sum(any(x is not y and x[0] == y[0] and x[2] == y[2] and min(x[1][3], y[1][3]) - max(x[1][1], y[1][1]) > min(x[1][3] - x[1][1], y[1][3] - y[1][1]) / 2 for y in lines) for x in lines)
-    return [(str(page), text, u) for page, _, _, text, u in sorted(links)], beside_one
+
+    def near(x, y):  # on one text line, or on following lines
+        (_, t1, _, b1), (_, t2, _, b2) = sorted((x[1], y[1]), key=lambda box: box[1])
+        return x[0] == y[0] and x[2] == y[2] and -0.9 * min(b1 - t1, b2 - t2) < b1 - t2
+
+    # Two links to one address side by side or one under the other can be one link in two pieces (cut at a
+    # fixed space; wrapped beside a column set close): main names these addresses.
+    doubt = sorted({g[0][2] for g in groups for h in groups if g is not h and any(near(x, y) for x in g for y in h)})
+    return [(str(page), text, u) for page, _, _, text, u in sorted(links)], doubt
 
 
 def as_stored(u, stored):
@@ -314,7 +322,7 @@ def main():
         placed = by_area(pdf, rest, stored) if {t for _, t in seen} <= listed_addresses else None
     except (ValueError, OverflowError):  # a number in the file that is none
         placed = None
-    placed, beside_one = placed or (None, 0)
+    placed, doubt = placed or (None, [])
     counted = collections.Counter(rest) if placed is None else {}
     worded = lambda at: 0 <= at < len(lines) and any(c.isalnum() for c in lines[at][1])
     for key in [k for k in counted if shown[k] > 1]:
@@ -348,9 +356,10 @@ def main():
         if 0 < shown[(page, u)] and max(listed_here, text_lines + more) < times:
             print(f"page {page}   (this page has {times} link areas to this address, {listed_here} listed: one link in pieces (bold in part, wrapped), "
                   f"or more links to it, such as an icon's: look at the page)  ->  {u}")
-    if beside_one:
-        print(f"NOTE: {beside_one} of the lines above are links to an address with another link to it beside them on the same text line: "
-              "two links (an icon's and its text's), or one link that the file holds in two pieces (cut at a fixed space). Look at the page.")
+    if doubt:
+        print("NOTE: more than one line above goes to each of these addresses, from places side by side or one under the other. They can be "
+              "separate links (an icon's and its text's), or one link the file holds in pieces (cut at a fixed space, or wrapped beside "
+              "a column set close to it). Look at the page: " + ", ".join(doubt))
     if placed is None and found:
         try:
             import pypdf  # noqa: F401
