@@ -17,7 +17,7 @@ an icon's link and its text's, or one link in pieces (cut at a fixed space, wrap
 column set close to it). A link with no text under it (an icon, a picture) is printed
 with "(no text: an icon or image)".
 
-Where the areas cannot be read (pypdf is not installed, an encrypted file, a turned page, a jump inside the document, areas other than the links Poppler lists), and for a file that holds
+Where the areas cannot be read (pypdf is not installed, an encrypted file, a turned page, a link to another file, areas other than the links Poppler lists), and for a file that holds
 right-to-left letters, a NOTE says so, and the listing goes by the text Poppler's pdftohtml gives each link, which is less sure. The text is
 then the run of words the link sits in, so it can hold a neighbouring word or two ("[DOI]
 [PDF]" for a link on "[PDF]" alone); a link the text has no place for is printed as "page 2
