@@ -215,7 +215,7 @@ def by_area(pdf, rest, stored):
         inner = tuple(x + d if box[at + 2] - box[at] >= 3 else x for x, d, at in zip(box, (1, 1, -1, 0), (0, 1, 0, 1)))
         # Nor higher than the middle of the words on the lines that stand in the area (a word of theirs does, three quarters of its height or more): lines set close put the one above within the area's top, and a word is read from the line it stands on, below its middle.
         across = lambda w: min(w[2], box[2]) > max(w[0], box[0])
-        flat = lambda row: max(w[2] for w in row) - min(w[0] for w in row) > max(w[3] for w in row) - min(w[1] for w in row)  # not text set up the page
+        flat = lambda row: sum(len(w[4]) for w in row) < 4 or 2 * (max(w[2] for w in row) - min(w[0] for w in row)) > max(w[3] for w in row) - min(w[1] for w in row)  # not text set up the page: four letters or more, over twice as high as wide
         tops = [(w[1] + w[3]) / 2 if flat(row) else w[1] for row in rows_of(group[0][0]) if any(across(v) and min(v[3], box[3]) - max(v[1], box[1]) > 0.75 * (v[3] - v[1]) for v in row) for w in row if across(w)]
         inner = (inner[0], max(inner[1], min(tops, default=inner[1])), *inner[2:])
         lines.append((group[0][0], box, group[0][2], read(group[0][0], inner) or read(group[0][0], box)))

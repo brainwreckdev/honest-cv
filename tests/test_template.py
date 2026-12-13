@@ -991,8 +991,8 @@ def test_links(tmp):
     check("... a link that lies inside another's area has its own text", '"inner link"  ->  https://example.org/y' in out and "First line of a block" in out and "second line of it" in out and "not found" not in out and "2 link(s)." in out)
 
     # Files written by hand, as other makers write them: Typst writes every link the same plain way.
-    def made(page="", pages="/MediaBox [0 0 612 792]", link="/Rect [105 696 132 712] /A << /S /URI /URI (https://example.org/b) >>", more=(), above=b""):
-        text = above + b"BT /F1 12 Tf 72 700 Td (Alpha Beta Gamma) Tj ET"
+    def made(page="", pages="/MediaBox [0 0 612 792]", link="/Rect [105 696 132 712] /A << /S /URI /URI (https://example.org/b) >>", more=(), above=b"", words=b"Alpha Beta Gamma"):
+        text = above + b"BT /F1 12 Tf 72 700 Td (" + words + b") Tj ET"
         objs = ["<< /Type /Catalog /Pages 2 0 R >>", f"<< /Type /Pages /Kids [3 0 R] /Count 1 {pages} >>",
                 f"<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R /Annots [6 0 R] {page} >>",
                 f"<< /Length {len(text)} >>\nstream\n{text.decode()}\nendstream", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
@@ -1016,6 +1016,8 @@ def test_links(tmp):
     check("... and so with an address stored without http://", '"Beta"' in out and "1 link(s)." in out and "lies on the page" not in out)
     check("... and not the words of a line set close above, within the top of the link's area", only(made(link="/Rect [105 696 132 714] /A << /S /URI /URI (https://example.org/b) >>", above=b"BT /F1 12 Tf 72 710 Td (Upper words above) Tj ET ")))
     check("... nor of one closer still, a third of a line off", only(made(above=b"BT /F1 12 Tf 72 708 Td (Upper words above) Tj ET ")))
+    out = made(link="/Rect [72 696 83 712] /A << /S /URI /URI (https://example.org/b) >>", above=b"BT /F1 12 Tf 72 708 Td (Upper words above) Tj ET ", words=b"in")
+    check("... nor above a link of two letters alone on its line", '"in"' in out and "1 link(s)." in out)
     out = made(page="/Rotate 90")
     check("... and a turned page is listed the earlier way, and says so", "could not be read" in out and "1 link(s)." in out)
     nolib = os.path.join(tmp, "nolib")
