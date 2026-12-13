@@ -44,7 +44,9 @@ Claude Code.
 
 Either way you need a coding assistant ([Claude Code](https://claude.com/claude-code), Codex or
 Antigravity), Git, [Typst](https://typst.app) 0.15.1 or newer, Python 3 and Poppler, and for
-a repository on GitHub its command-line tool `gh`. The assistant checks for the tools before
+a repository on GitHub its command-line tool `gh`. The Python library
+[pypdf](https://pypi.org/project/pypdf/) is optional (`python3 -m pip install pypdf`): with it
+the links of the original PDF are listed more surely. The assistant checks for the tools before
 it reads the PDF and says how to install whatever is missing.
 
 Without the buttons:

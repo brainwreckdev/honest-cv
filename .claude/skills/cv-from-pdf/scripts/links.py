@@ -8,13 +8,13 @@ is a link would lose every address without this. Prints one line per link, from 
 
     page 1   "LinkedIn"  ->  https://www.linkedin.com/in/example
 
-A link is a place on the page: the script reads where each link area lies from the file's own
-bytes, and the text inside it with Poppler's pdftotext. Areas to one address that touch on a
+A link is a place on the page: the script reads where each link area lies with the pypdf
+library (`python3 -m pip install pypdf`), and the text inside it with Poppler's pdftotext. Areas to one address that touch on a
 text line (a link bold in part), or run from the end of one line to the start of the next (a
 wrapped link), are one link. A link with no text under it (an icon, a picture) is printed
 with "(no text: an icon or image)".
 
-Where the areas cannot be read (an encrypted file, a turned page), and for a file that holds
+Where the areas cannot be read (pypdf is not installed, an encrypted file, a turned page), and for a file that holds
 right-to-left letters, a NOTE says so, and the listing goes by the text Poppler's pdftohtml gives each link, which is less sure. The text is
 then the run of words the link sits in, so it can hold a neighbouring word or two ("[DOI]
 [PDF]" for a link on "[PDF]" alone); a link the text has no place for is printed as "page 2
@@ -103,70 +103,34 @@ def text_of(raw):
 
 
 def link_areas(pdf):
-    """Every link area of the file: (page, (left, top, right, bottom) in points from the page's
-    top left corner, address as stored). Read from the file's own bytes, since Poppler's tools
-    print the addresses and the text but not where a link lies. None where that cannot be done
-    (an encrypted file, a turned page): by_area then gives
-    up, and the listing goes by Poppler's text alone."""
-    import zlib
+    """Every link area of the file: (page, (left, top, right, bottom) in points from the top
+    left corner of the page's media box, address as stored). Read with the pypdf library, since
+    Poppler's tools print the addresses and the text but not where a link lies. None where
+    that cannot be done (pypdf is not installed, an encrypted or damaged file, a turned
+    page): by_area then gives up, and the listing goes by Poppler's text alone."""
     try:
-        data = open(pdf, "rb").read()
-    except OSError:
+        import logging
+        import pypdf
+        logging.getLogger("pypdf").setLevel(logging.ERROR)  # its remarks on a file's small faults are not for this listing
+        reader = pypdf.PdfReader(pdf)
+        if reader.is_encrypted:
+            return None
+        areas = []
+        for number, page in enumerate(reader.pages, 1):
+            for link in (x.get_object() for x in page.get("/Annots") or []):
+                action = link.get("/A").get_object() if link.get("/Subtype") == "/Link" and link.get("/A") is not None else {}
+                stored = action.get("/URI")
+                if stored is None:
+                    continue  # no link, or a jump inside the document
+                if page.rotation % 360:
+                    return None
+                stored = stored.get_object()
+                (x0, y0, x1, y1), box = (float(x) for x in link["/Rect"]), [float(x) for x in page.mediabox]
+                left, top = min(box[0], box[2]), max(box[1], box[3])
+                areas.append((number, (min(x0, x1) - left, top - max(y0, y1), max(x0, x1) - left, top - min(y0, y1)), text_of(getattr(stored, "original_bytes", None) or str(stored).encode())))
+        return areas
+    except Exception:  # whatever pypdf, or a file it half reads, raises: the earlier listing is still there
         return None
-    if b"/Encrypt" in data:
-        return None
-    objs = {int(m.group(1)): m.group(2) for m in re.finditer(rb"(\d+)\s+\d+\s+obj\b(.*?)endobj", data, re.S)}
-    for body in list(objs.values())[::-1]:  # objects packed into a stream of objects, the newest stream first
-        stream, first, count = (re.search(x, body, re.S) for x in (rb"stream\r?\n(.*?)endstream", rb"/First\s+(\d+)", rb"/N\s+(\d+)"))
-        if b"/ObjStm" in body and stream and first and count:
-            try:
-                packed = zlib.decompressobj().decompress(stream.group(1))
-                start, head = int(first.group(1)), packed[:int(first.group(1))].split()[:2 * int(count.group(1))]
-                for number, at, end in zip(head[::2], head[1::2], head[3::2] + [len(packed) - start]):
-                    objs.setdefault(int(number), packed[start + int(at):start + int(end)])  # an object written out again later stands on its own
-            except (zlib.error, ValueError):
-                return None  # packed in a way this does not unpack
-    number, four = rb"\s*([-+\d.]+)", lambda m: [float(x) for x in m.groups()]
-    numbers = rb"\[" + number * 4 + rb"\s*\]"  # four plain numbers: one kept in an object of its own is not read
-    refs = lambda text: [int(x) for x in re.findall(rb"(\d+)\s+\d+\s+R", text)]
-    found, pages = [], []
-
-    def walk(at, box, turned, above):  # the tree of pages, in page order; a page's box or turn may stand on a node above it
-        body = objs.get(at, b"")
-        held = re.search(rb"/MediaBox\s+(\d+)\s+\d+\s+R", body)  # the box pdftotext counts from; it may be an object of its own
-        own = re.search(numbers, objs.get(int(held.group(1)), b"")) if held else re.search(rb"/MediaBox\s*" + numbers, body)
-        box = four(own) if own else None if b"/MediaBox" in body else box
-        turn = re.search(rb"/Rotate\s+([-+]?\d+)(\s+\d+\s+R)?", body)  # a turn kept in an object of its own counts as one
-        turned = bool(turn.group(2)) or int(turn.group(1)) % 360 != 0 if turn else turned
-        kids = re.search(rb"/Kids\s*\[(.*?)\]", body, re.S)
-        if kids and at not in above:
-            for kid in refs(kids.group(1)):
-                walk(kid, box, turned, above + [at])
-        elif body:
-            pages.append((body, None if turned else box))
-
-    roots = [b for b in objs.values() if re.search(rb"/Type\s*/Catalog\b", b)]
-    if len(roots) != 1:
-        return None  # an older state of the file is still in it: which one counts is not read here
-    top = re.search(rb"/Pages\s+(\d+)\s+\d+\s+R", roots[0])
-    if top:
-        walk(int(top.group(1)), None, False, [])
-    for page, (body, box) in enumerate(pages, 1):
-        held = re.search(rb"/Annots\s+(\d+)\s+\d+\s+R", body)
-        inline = re.search(rb"/Annots\s*\[(.*?)\]", body, re.S)
-        for at in refs(objs.get(int(held.group(1)), b"") if held else inline.group(1) if inline else b""):
-            link = objs.get(at, b"")
-            if not re.search(rb"/Subtype\s*/Link\b", link):
-                continue
-            action = re.search(rb"/A\s+(\d+)\s+\d+\s+R", link)
-            rect, address_ = re.search(rb"/Rect\s*" + numbers, link), uris(re.sub(rb"(/URI)\s+(\d+)\s+\d+\s+R", lambda m: m.group(1) + objs.get(int(m.group(2)), b""), objs.get(int(action.group(1)), b"") if action else link))
-            if not address_:
-                continue  # a jump inside the document
-            if not rect or not box:
-                return None
-            (x0, y0, x1, y1), left, top = four(rect), min(box[0], box[2]), max(box[1], box[3])
-            found.append((page, (min(x0, x1) - left, top - max(y0, y1), max(x0, x1) - left, top - min(y0, y1)), text_of(address_[0])))
-    return found
 
 
 def by_area(pdf, rest, stored):
@@ -343,7 +307,7 @@ def main():
     # Not by area where pdftohtml gives a link that is no web address of the file's list (a link to another file): it has no area here.
     try:
         placed = by_area(pdf, rest, stored) if {t for _, t in seen} <= listed_addresses else None
-    except (ValueError, OverflowError, RecursionError):  # a number in the file that is none
+    except (ValueError, OverflowError):  # a number in the file that is none
         placed = None
     counted = collections.Counter(rest) if placed is None else {}
     worded = lambda at: 0 <= at < len(lines) and any(c.isalnum() for c in lines[at][1])
@@ -379,7 +343,9 @@ def main():
             print(f"page {page}   (this page has {times} link areas to this address, {listed_here} listed: one link in pieces (bold in part, wrapped), "
                   f"or more links to it, such as an icon's: look at the page)  ->  {u}")
     if placed is None and found:
-        print("NOTE: where each link lies on the page could not be read from this file with certainty (or it holds right-to-left text), so the lines above go by the text Poppler gives "
+        import importlib.util
+        why = "could not be read from this file with certainty (or it holds right-to-left text)" if importlib.util.find_spec("pypdf") else "was not read: the pypdf library is not installed (`python3 -m pip install pypdf`)"
+        print(f"NOTE: where each link lies on the page {why}, so the lines above go by the text Poppler gives "
               "each link: a line can hold a word that stands beside the link, and one link can come as two lines. Check them against the page.")
     if not found and not text_found:
         print("No links, and no text either (a scan, or text drawn as shapes): read the addresses on the page images.")

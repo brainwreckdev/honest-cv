@@ -51,7 +51,7 @@ jobs:
       - name: Run the template's checks (they skip themselves in a CV made from it)
         if: hashFiles('tests/test_template.py') != ''
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils python3-pypdf
           python3 tests/test_template.py
           python3 tests/test_mutations.py
 

@@ -28,8 +28,8 @@ that adds a setting, a building block, a script, a dependency or a document may 
 however well it is made.
 
 1. Fork, and branch from `main`. One topic per pull request.
-2. Run the checks: `make test` (needs Typst 0.15.1 or newer, Python 3, Poppler and a Git
-   clone; several minutes). `python3 tests/test_template.py NAME` runs only the groups whose names hold NAME.
+2. Run the checks: `make test` (needs Typst 0.15.1 or newer, Python 3 with the pypdf
+   library, Poppler and a Git clone; several minutes). `python3 tests/test_template.py NAME` runs only the groups whose names hold NAME.
 3. A fix comes with one check that fails without it. A removal takes its checks with it.
 4. If the page changes, say so and attach before and after pictures of the example;
    `docs/example.png` is rebuilt only when the example's look changes on purpose.
