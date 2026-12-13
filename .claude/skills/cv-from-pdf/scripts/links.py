@@ -168,7 +168,7 @@ def by_area(pdf, rest, stored):
         return rows[page]
 
     def read(page, box):
-        left, top, right, bottom = (round(x * 2) + (at == 3) * (round(x * 2) < x * 2) for at, x in enumerate(box))  # in half points: read finer, pdftotext takes a raised figure for a line of its own
+        left, top, right, bottom = (round(x * 2) + (at in (1, 3)) * (round(x * 2) < x * 2) for at, x in enumerate(box))  # in half points: read finer, pdftotext takes a raised figure for a line of its own
         r = subprocess.run(["pdftotext", "-q", "-f", page, "-l", page, "-r", "144", "-x", str(left), "-y", str(top),
                             "-W", str(max(right - left, 1)), "-H", str(max(bottom - top, 1)), pdf, "-"],
                            capture_output=True, text=True, encoding="utf-8", errors="replace")
@@ -213,8 +213,8 @@ def by_area(pdf, rest, stored):
         box = (min(a[1][0] for a in group), min(a[1][1] for a in group), max(a[1][2] for a in group), max(a[1][3] for a in group))
         # A point in, but not at the foot, where a last line can stand on the edge: the stop beside a link, or a letter of the line above, is not its text. Not for an area under three points.
         inner = tuple(x + d if box[at + 2] - box[at] >= 3 else x for x, d, at in zip(box, (1, 1, -1, 0), (0, 1, 0, 1)))
-        # Nor higher than the words that stand in the area: lines set close put the one above within the area's top.
-        tops = [w[1] for row in rows_of(group[0][0]) for w in row if min(w[2], box[2]) > max(w[0], box[0]) and box[1] <= (w[1] + w[3]) / 2 <= box[3]]
+        # Nor higher than the words that stand in the area, three quarters of their height or more: lines set close put the one above within the area's top.
+        tops = [w[1] for row in rows_of(group[0][0]) for w in row if min(w[2], box[2]) > max(w[0], box[0]) and min(w[3], box[3]) - max(w[1], box[1]) > 0.75 * (w[3] - w[1])]
         inner = (inner[0], max(inner[1], min(tops, default=inner[1])), *inner[2:])
         lines.append((group[0][0], box, group[0][2], read(group[0][0], inner) or read(group[0][0], box)))
     links, groups = [], joined(lines, wraps)
