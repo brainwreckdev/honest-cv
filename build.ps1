@@ -1,5 +1,5 @@
 # Build the CV on Windows. Needs Typst on PATH (winget install --id Typst.Typst).
-# Only the fonts bundled in fonts/ are used, so every machine produces the same PDF.
+# Only the fonts bundled in fonts/ are used, so every machine sets the page in the same fonts.
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 New-Item -ItemType Directory -Force build | Out-Null
