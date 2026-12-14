@@ -6,7 +6,7 @@ The README gives the short version. This page has the details.
 
 - `cv.typ`, `style.typ`: the CV and its layout. The example is for the fictional "Alex Example".
 - `fonts/`: Lato, and for other scripts Noto Sans Hebrew, Noto Sans Devanagari, Noto Sans SC
-  and TC (Chinese) and Vazirmatn (Arabic), bundled so every machine builds the same PDF. The
+  and TC (Chinese) and Vazirmatn (Arabic), bundled so every machine sets the page in the same fonts. The
   two Chinese fonts are 28 MB of the roughly 30 MB in `fonts/`; a CV that needs neither can
   delete them and take their names out of `script-fonts` in `style.typ`.
 - `icons/classic/`: six contact-line icons.

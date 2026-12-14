@@ -6,7 +6,7 @@ from them. Every change the assistant makes reaches you as a pull request with t
 PDF and a before/after comparison, and you merge it. Without GitHub it is a branch, with the
 diff and the rebuilt PDF.
 
-It starts from the CV you have: the assistant transcribes your PDF word for word, and scripts
+You can start from the CV you have: the assistant transcribes your PDF word for word, and scripts
 compare the result with the original (words, signs, link addresses, the order of numbers).
 
 <p><img src="docs/example.png" alt="The example CV built from this template" width="48%"></p>
@@ -38,8 +38,9 @@ The rules are in [AGENTS.md](AGENTS.md). They are instructions and checks, not a
 ## Start from the CV you have (a PDF or a Word file)
 
 You need a coding assistant ([Claude Code](https://claude.com/claude-code), Codex or
-Antigravity), Git, [Typst](https://typst.app) 0.15.1 or newer (the checks here run on 0.15.1), Python 3 and Poppler, and for
-a repository on GitHub its command-line tool `gh`. The Python library
+Antigravity), Git, [Typst](https://typst.app) 0.15.1 or newer (this repository's workflow
+builds with 0.15.1), Python 3 and Poppler, and for a repository on GitHub its command-line
+tool `gh`. The Python library
 [pypdf](https://pypi.org/project/pypdf/) is optional (`python3 -m pip install pypdf`): with it
 the links of the original PDF are listed more surely. The assistant checks for the tools before
 it reads the PDF and says how to install whatever is missing.
@@ -55,6 +56,16 @@ it reads the PDF and says how to install whatever is missing.
    repository, or a folder on this computer only) and makes a new repository in a folder of
    its own, not inside the template's clone.
 
+A shortcut for Claude:
+
+[![Open in the Claude desktop app](https://img.shields.io/badge/Open_in_Claude-Desktop_app-1a4480?style=for-the-badge)](https://brainwreck.dev/honest-cv/#desktop)
+[![Open Claude Code in a terminal](https://img.shields.io/badge/Open_in_Claude-Terminal-1a4480?style=for-the-badge)](https://brainwreck.dev/honest-cv/#terminal)
+
+The buttons lead to a page that opens Claude with a request typed in, for you to read and
+send: it asks for your PDF and whether the repository goes to GitHub or stays on this
+computer, then does what the steps above do. Claude itself needs a plan that includes
+Claude Code.
+
 What you get is a pull request (or, without GitHub, a branch) holding your CV transcribed
 word for word, typos included, in the template's own look. It has been compared with the
 original by script (words, signs, link addresses, the order of
@@ -65,16 +76,6 @@ reworded at this step.
 After you have merged that first pull request, ask "help me improve my CV" in the new
 repository: the assistant reviews it, asks you for the facts that are missing, drafts wording
 only from what you said, and delivers each accepted change as a small pull request.
-
-A shortcut for Claude:
-
-[![Open in the Claude desktop app](https://img.shields.io/badge/Open_in_Claude-Desktop_app-1a4480?style=for-the-badge)](https://brainwreck.dev/honest-cv/#desktop)
-[![Open Claude Code in a terminal](https://img.shields.io/badge/Open_in_Claude-Terminal-1a4480?style=for-the-badge)](https://brainwreck.dev/honest-cv/#terminal)
-
-The buttons lead to a page that opens Claude with a request typed in, for you to read and
-send: it asks for your PDF and whether the repository goes to GitHub or stays on this
-computer, then does what the steps above do. Claude itself needs a plan that includes
-Claude Code.
 
 Working with an assistant sends your CV to that assistant's provider.
 
