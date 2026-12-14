@@ -49,8 +49,7 @@ it reads the PDF and says how to install whatever is missing.
    `git clone https://github.com/brainwreckdev/honest-cv && cd honest-cv && claude`
    (or `codex`, or `agy`). Git for Windows without symbolic links checks out
    `.agents/skills` as a small text file, and Codex and Antigravity then do not find the
-   skills: delete that file and copy `.claude/skills` to `.agents/skills` (in the new
-   repository too).
+   skills: delete that file and copy `.claude/skills` to `.agents/skills`.
 2. Ask: "rebuild my CV from ~/Documents/my-cv.pdf". The file can be anywhere on the
    computer. A Word file: export it to PDF first.
 3. The assistant tells you where the CV will go before it creates anything (a private GitHub
