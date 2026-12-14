@@ -27,12 +27,13 @@ and a place or address not under the name already that stood alone with them, st
 name; a contact heading with nothing left under it gone; a closing line of the page (a consent
 clause, a signature) standing last; the template's own page footer (the
 name, the word ORIGINAL calls itself, the page number); a line ORIGINAL repeats at the top or
-foot of its pages (its name, a page number, a date, its maker's line) left out, but not a contact
-detail printed only there; section headings typed in ordinary case where ORIGINAL
+foot of its pages (its name, a page number, a date, its maker's line) left out, but not any
+other fact printed only there; section headings typed in ordinary case where ORIGINAL
 sets them in capitals; the template's bullets and its icons before contact details; an email
-address made a link to that same address; dates in the template's place for them; the
+address made a link to that same address; each entry's own dates in the template's place for them; the
 template's fonts and colours, and no photo. A level that ORIGINAL draws (dots, stars, a bar)
-must still show the same count, and every label of a chart it draws must still be there.
+must still show the same count, and every label of a chart it draws, and every figure
+the chart prints, must still be there.
 
 Assume the transcription contains mistakes and that your job is to find them. Read both PDFs
 yourself: extract the text (pdftotext) AND look at the pages as images (pdftoppm -r 80 -png, written into a folder of your own under `build/` beside SOURCE, as is every other file you make: nothing outside it),
