@@ -29,7 +29,8 @@ clause, a signature) standing last; the template's own page footer (the
 name, the word ORIGINAL calls itself, the page number); a line ORIGINAL repeats at the top or
 foot of its pages (its name, a page number, a date, its maker's line) left out, but not any
 other fact printed only there; section headings typed in ordinary case where ORIGINAL
-sets them in capitals; the template's bullets and its icons before contact details; an email
+sets them in capitals; the template's bullets and its icons before contact details (a label ORIGINAL
+prints there, such as "Phone:", still stays, and an icon is of the item's own kind); an email
 address made a link to that same address; each entry's own dates in the template's place for them; the
 template's fonts and colours, and no photo. A level that ORIGINAL draws (dots, stars, a bar)
 must still show the same count, and every label of a chart it draws, and every figure
