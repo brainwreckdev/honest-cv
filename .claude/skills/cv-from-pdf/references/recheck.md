@@ -24,10 +24,20 @@ reworded, nothing moved to a different job. These changes are meant and
 are not findings: two columns read as one, the wide column first; the person's own phone, email
 and links that ORIGINAL prints only elsewhere (not on the name or inside an entry or a sentence),
 and a place or address not under the name already that stood alone with them, standing under the
-name; a contact heading with nothing left under it gone.
+name; a contact heading with nothing left under it gone; a closing line of the page (a consent
+clause, a signature) standing last; the template's own page footer (the
+name, the word ORIGINAL calls itself, the page number); a line ORIGINAL repeats at the top or
+foot of its pages (its name, a page number, a date, its maker's line) left out, but not any
+other fact printed only there; section headings typed in ordinary case where ORIGINAL
+sets them in capitals; the template's bullets and its icons before contact details (a label ORIGINAL
+prints there, such as "Phone:", still stays, and an icon is of the item's own kind); an email
+address made a link to that same address; each entry's own dates in the template's place for them; the
+template's fonts and colours, and no photo. A level that ORIGINAL draws (dots, stars, a bar)
+must still show the same count, and every label of a chart it draws, and every figure
+the chart prints, must still be there.
 
 Assume the transcription contains mistakes and that your job is to find them. Read both PDFs
-yourself: extract the text (pdftotext) AND look at the pages as images (pdftoppm -r 80 -png, written into a temporary folder or `build/`, never the repository's root),
+yourself: extract the text (pdftotext) AND look at the pages as images (pdftoppm -r 80 -png, written into a folder of your own under `build/` beside SOURCE, as is every other file you make: nothing outside it),
 because extraction scrambles columns and drops small print. Do not trust comments in SOURCE
 that say something was verified.
 
