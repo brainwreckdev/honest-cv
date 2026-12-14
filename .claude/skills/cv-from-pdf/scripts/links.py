@@ -55,26 +55,30 @@ def address(u):
     return "".join(c if c.isprintable() and c != " " else urllib.parse.quote(c) for c in u.strip())
 
 
+UNPACK_LIMIT = 50 * 1024 * 1024
+
+
 def stored_addresses(pdf):
     """The addresses as the file itself stores them. Poppler lists some of them completed
     ("www.example.org" as "http://www.example.org"); copied from its list, the rebuilt CV
     would link somewhere the original does not, and a comparison of two such lists would
     not show it. Reads the file's own bytes, its packed parts unpacked; an encrypted file
-    gives none."""
+    gives none. Of one packed part only the first UNPACK_LIMIT bytes are read, one part at a
+    time: a small file can hold a part that unpacks to more than the computer's memory."""
     import zlib
     try:
         data = open(pdf, "rb").read()
     except OSError:
         return set()
-    parts = [data]
+    found = {text_of(raw) for raw in uris(data)}
     for m in re.finditer(rb"stream\r?\n", data):
         end = data.find(b"endstream", m.end())
         if end > 0:
             try:
-                parts.append(zlib.decompressobj().decompress(data[m.end():end]))
+                found |= {text_of(raw) for raw in uris(zlib.decompressobj().decompress(data[m.end():end], UNPACK_LIMIT))}
             except zlib.error:
                 pass
-    return {text_of(raw) for part in parts for raw in uris(part)}
+    return found
 
 
 def uris(part):

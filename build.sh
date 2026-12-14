@@ -1,6 +1,6 @@
 #!/bin/sh
 # Build the CV on macOS or Linux. Needs Typst on PATH (https://typst.app, `brew install typst`).
-# Only the fonts bundled in fonts/ are used, so every machine produces the same PDF.
+# Only the fonts bundled in fonts/ are used, so every machine sets the page in the same fonts.
 set -eu
 CDPATH='' cd -- "$(dirname -- "$0")"
 mkdir -p build

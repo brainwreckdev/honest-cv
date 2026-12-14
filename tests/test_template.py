@@ -1060,6 +1060,11 @@ def test_links(tmp):
                           b"3 0 obj << >> stream\n" + zlib.compress(b"<< /URI (https://example.invalid/packed_(x)) >>") + b"\nendstream endobj\n")
     got = links_py.stored_addresses(made)
     check("links.py reads a stored address with brackets of its own to its end", any("Go_(language)#use" in a for a in got) and any("packed_(x)" in a for a in got) and any(a.endswith("a)b") for a in got))
+    packer = zlib.compressobj()
+    big = b"".join(packer.compress(bytes(1 << 20)) for _ in range(links_py.UNPACK_LIMIT >> 20)) + packer.compress(b"<< /URI (https://example.invalid/past-the-limit) >>") + packer.flush()
+    open(made, "wb").write(b"%PDF-1.4\n1 0 obj << >> stream\n" + big + b"\nendstream endobj\n2 0 obj << >> stream\n" + zlib.compress(b"<< /URI (https://example.invalid/small) >>") + b"\nendstream endobj\n")
+    got = links_py.stored_addresses(made)
+    check("links.py unpacks a packed part only up to its limit, and still reads the parts after it", got == {"https://example.invalid/small"})
 
 def test_hidden_text(tmp):
     """hidden_text.py: text meant for software, not for a reader."""

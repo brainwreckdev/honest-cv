@@ -267,7 +267,8 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/compare_text.py" reference/original.pdf bui
 
 The script says with each list what it is and what to do about it. Go through **every** line
 of its output: each is a transcription error to fix in `cv.typ`, or a difference you name in
-the pull request.
+the pull request. The script ends with status 0 whenever it could compare, with differences
+or without: its status is not a pass.
 
 - Few differences are expected: the page footer, a contact line's separators, the figures a
   numbered list prints by itself, a level's marks against the figures `#level` prints
